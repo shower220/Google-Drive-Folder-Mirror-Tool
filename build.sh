@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================
 # 編譯 SwiftUI 原生 macOS App (免開 Xcode)
-# 版本: v2.6.2
+# 版本: v2.6.3
 # ============================================================
 set -euo pipefail
 
 APP_NAME="Google Drive Folder Mirror Tool"
-APP_VERSION="v2.6.2"
+APP_VERSION="v2.6.3"
 BUNDLE_ID="local.gdrive.folder-mirror-tool"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_BUNDLE="${SCRIPT_DIR}/${APP_NAME}.app"

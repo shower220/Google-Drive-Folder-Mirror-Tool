@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (v2.6.2)
+# Google Drive Folder Mirror Tool (v2.6.3)
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google 共用雲端硬碟資料夾批次下載工具**（支援所有檔案格式、不限於照片與影片；獨立於 `v1.1.3` Automator / Shell 版，不互相影響）。
 
@@ -26,7 +26,7 @@
 ## 使用方式
 
 ### 方法一：直接下載現成 App（推薦）
-1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.6.2-macOS.zip`**（約 537 KB，Apple Silicon macOS 13.0+）並解壓縮。
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.6.3-macOS.zip`**（約 537 KB，Apple Silicon macOS 13.0+）並解壓縮。
 2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
    ```bash
    xattr -cr "Google Drive Folder Mirror Tool.app"
@@ -52,6 +52,7 @@ bash build.sh
 
 ## 版本紀錄
 
+- **v2.6.3**：修正旋轉動畫僅套用於任務執行中的 `arrow.triangle.2.circlepath` 圖示，驗證資料夾時的放大鏡圖示維持靜止。
 - **v2.6.2**：任務執行與資料夾驗證期間，狀態列左側圖示新增平滑旋轉動畫，清楚提示目前正在背景進行中。
 - **v2.6.1**：調整操作列排版，將「驗證並測試」、「開始下載」、「停止」按鈕改為靠右對齊，「完成後自動驗證漏檔」移至左側。
 - **v2.6.0**：新增 Folder ID 本機歷史紀錄（`~/Library/Application Support/GoogleDriveFolderMirrorTool/history.json`），自動記錄每次正式下載成功時間、檔案數與容量；輸入框即時提示上次成功時間，並提供「歷史紀錄」視窗一鍵帶入或刪除。
