@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# 執行紀錄、設定與暫存
+*.log
+*.tmp
+history.json
+rclone.conf
+
+# 已編譯的本機應用程式（請透過 bash build.sh 編譯，或改上傳至 GitHub Releases）
+*.app/
