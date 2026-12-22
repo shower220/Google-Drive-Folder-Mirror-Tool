@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (v2.8.0)
+# Google Drive Folder Mirror Tool — Universal Mac 版 (v2.8.0)
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
