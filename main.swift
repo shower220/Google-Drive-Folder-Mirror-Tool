@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.7.0
+// 版本: v2.8.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.7.0"
+    static let version = "v2.8.0"
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
@@ -20,6 +20,22 @@ struct MirrorHistoryItem: Codable, Identifiable, Equatable {
     var lastSuccessAt: Date
     var lastFileCount: Int
     var lastTotalBytesText: String
+}
+
+struct PendingDownloadJob: Codable, Equatable {
+    let folderID: String
+    var remote: String
+    var localPath: String
+    var startedAt: Date
+    var lastUpdatedAt: Date
+    var lastFileCount: Int
+    var lastTotalFiles: Int
+    var lastTransferredBytesText: String
+    var lastTotalBytesText: String
+    var autoCheckAfterDownload: Bool
+    var transfers: Int
+    var checkers: Int
+    var tpsLimit: Int
 }
 
 enum ValidationState: Equatable {
@@ -80,10 +96,12 @@ final class AppViewModel: ObservableObject {
     @Published var logLines: [String] = []
     @Published var activeLogFileURL: URL? = nil
 
-    // 新增連線 Sheet / 刪除連線確認 / 歷史紀錄
+    // 新增連線 Sheet / 刪除連線確認 / 歷史紀錄 / 未完成任務詢問
     @Published var showAddRemoteSheet: Bool = false
     @Published var showDeleteRemoteAlert: Bool = false
     @Published var showHistorySheet: Bool = false
+    @Published var showResumePendingAlert: Bool = false
+    @Published var pendingJob: PendingDownloadJob? = nil
     @Published var historyItems: [MirrorHistoryItem] = []
     @Published var newRemoteName: String = "gdrive"
     @Published var newRemoteReadOnly: Bool = true
@@ -94,6 +112,8 @@ final class AppViewModel: ObservableObject {
     private var stdoutBuffer = Data()
     private var stderrBuffer = Data()
     private var logFileHandle: FileHandle? = nil
+    private var hasPromptedPendingJob: Bool = false
+    private var lastPendingSaveDate: Date = .distantPast
 
     private let baseEnvPath = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -101,7 +121,72 @@ final class AppViewModel: ObservableObject {
         print("[\(AppInfo.name) GUI] 啟動版本: \(AppInfo.version)")
         appendLog("[\(AppInfo.name) GUI] 啟動版本: \(AppInfo.version)")
         loadHistory()
+        loadPendingJob()
         refreshEnvironment()
+    }
+
+    // MARK: - 未完成下載任務紀錄 (pending_job.json)
+
+    private var pendingJobFileURL: URL {
+        let dir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/GoogleDriveFolderMirrorTool", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("pending_job.json")
+    }
+
+    func loadPendingJob() {
+        guard let data = try? Data(contentsOf: pendingJobFileURL) else {
+            pendingJob = nil
+            return
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        pendingJob = try? decoder.decode(PendingDownloadJob.self, from: data)
+    }
+
+    private func savePendingJob(_ job: PendingDownloadJob) {
+        pendingJob = job
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(job) {
+            try? data.write(to: pendingJobFileURL, options: .atomic)
+        }
+    }
+
+    func clearPendingJob() {
+        pendingJob = nil
+        try? FileManager.default.removeItem(at: pendingJobFileURL)
+    }
+
+    func resumePendingJob() {
+        guard let job = pendingJob else { return }
+        showResumePendingAlert = false
+        folderInput = job.folderID
+        localPath = job.localPath
+        if remotes.contains(job.remote) {
+            selectedRemote = job.remote
+        }
+        autoCheckAfterDownload = job.autoCheckAfterDownload
+        transfers = job.transfers
+        checkers = job.checkers
+        tpsLimit = job.tpsLimit
+        validationState = .idle
+        appendLog("▶ 準備續傳上次未完成的任務：\(job.folderID) → \(job.localPath)")
+        validateAndStart(dryRun: false)
+    }
+
+    private func updatePendingProgressIfNeeded() {
+        guard currentMode == .download, var job = pendingJob else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastPendingSaveDate) >= 5.0 else { return }
+        lastPendingSaveDate = now
+        job.lastUpdatedAt = now
+        job.lastFileCount = transferredFilesCount
+        job.lastTotalFiles = totalFilesCount
+        job.lastTransferredBytesText = transferredBytesText
+        job.lastTotalBytesText = totalBytesText
+        savePendingJob(job)
     }
 
     // MARK: - 本機歷史紀錄 (~/Library/Application Support/GoogleDriveFolderMirrorTool/history.json)
@@ -232,6 +317,19 @@ final class AppViewModel: ObservableObject {
                     self.statusBannerColor = .secondary
                     self.statusHeadline = "環境就緒"
                     self.statusDetail = "目前使用連線「\(self.selectedRemote)」，可輸入資料夾 ID 開始驗證。"
+                }
+                if !self.hasPromptedPendingJob,
+                   !self.isRunning,
+                   let pending = self.pendingJob,
+                   found != nil,
+                   !foundRemotes.isEmpty {
+                    self.hasPromptedPendingJob = true
+                    self.folderInput = pending.folderID
+                    self.localPath = pending.localPath
+                    if foundRemotes.contains(pending.remote) {
+                        self.selectedRemote = pending.remote
+                    }
+                    self.showResumePendingAlert = true
                 }
             }
         }
@@ -534,6 +632,24 @@ final class AppViewModel: ObservableObject {
         openLogFileHandle(at: logURL)
 
         let mode: TaskMode = dryRun ? .dryRun : .download
+        if !dryRun {
+            lastPendingSaveDate = Date()
+            savePendingJob(PendingDownloadJob(
+                folderID: folderID,
+                remote: selectedRemote,
+                localPath: localPath,
+                startedAt: Date(),
+                lastUpdatedAt: Date(),
+                lastFileCount: 0,
+                lastTotalFiles: 0,
+                lastTransferredBytesText: "0 B",
+                lastTotalBytesText: "—",
+                autoCheckAfterDownload: autoCheckAfterDownload,
+                transfers: transfers,
+                checkers: checkers,
+                tpsLimit: tpsLimit
+            ))
+        }
         prepareRun(
             mode: mode,
             headline: dryRun ? "⏳ 正在掃描清單（空跑測試）…" : "⏳ 正在掃描雲端與本機資料夾清單…",
@@ -625,6 +741,7 @@ final class AppViewModel: ObservableObject {
                         fileCount: max(self.transferredFilesCount, self.totalFilesCount),
                         totalBytesText: self.totalBytesText == "—" ? self.transferredBytesText : self.totalBytesText
                     )
+                    self.clearPendingJob()
                     if self.autoCheckAfterDownload {
                         self.startCheck(folderID: folderID, clearTeamDrive: clearTeamDrive)
                     } else {
@@ -866,6 +983,7 @@ final class AppViewModel: ObservableObject {
                     statusHeadline = "正在執行\(mode.rawValue)…"
                     statusDetail = "已完成 \(transfers) / \(totalTransfers) 個檔案（\(transferredBytesText) / \(totalBytesText)）"
                 }
+                updatePendingProgressIfNeeded()
             }
             return true
         }
@@ -1008,6 +1126,26 @@ struct ContentView: View {
             }
         } message: {
             Text("此動作只會移除本機 rclone 設定檔中的該帳號授權，不會刪除或修改任何雲端檔案。")
+        }
+        .alert("偵測到上次尚未完成的下載任務", isPresented: $vm.showResumePendingAlert) {
+            Button("繼續下載") {
+                vm.resumePendingJob()
+            }
+            Button("稍後再說", role: .cancel) {}
+            Button("清除紀錄", role: .destructive) {
+                vm.clearPendingJob()
+            }
+        } message: {
+            if let job = vm.pendingJob {
+                Text("""
+                Google 帳號：\(job.remote)
+                資料夾 ID：\(job.folderID)
+                本機路徑：\(job.localPath)
+                上次紀錄：\(AppViewModel.formatHistoryDate(job.lastUpdatedAt))（已完成 \(job.lastFileCount) / \(job.lastTotalFiles) 檔，\(job.lastTransferredBytesText) / \(job.lastTotalBytesText)）
+
+                要立即繼續下載未完成的檔案嗎？
+                """)
+            }
         }
     }
 
