@@ -2,6 +2,10 @@
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google 共用雲端硬碟資料夾批次下載工具**（支援所有檔案格式、不限於照片與影片；獨立於 `v1.1.3` Automator / Shell 版，不互相影響）。
 
+## 畫面預覽
+
+![Google Drive Folder Mirror Tool 介面預覽](assets/screenshot.jpg)
+
 ## 特色
 
 - **支援所有檔案格式**：照片、影片、PDF、Office 文件、壓縮檔、RAW、音訊等皆可完整遞迴下載並保留原資料夾結構（Google Docs / Sheets / Slides 原生文件會自動匯出成 `.docx` / `.xlsx` / `.pptx`）。
