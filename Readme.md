@@ -25,11 +25,22 @@
 
 ## 使用方式
 
-1. 直接雙擊 **`Google Drive Folder Mirror Tool.app`** 即可開啟視窗。
-2. 確認頂部 `rclone` 狀態與 **Google 帳號** 下拉選單。
-3. 貼上 **Google Drive 資料夾 ID（或網址）**。
-4. 點擊 **「選擇資料夾…」** 挑選本機或外接硬碟儲存位置。
-5. 可先按 **「驗證並測試」** 確認無誤，再按 **「開始下載」**。
+### 方法一：直接下載現成 App（推薦）
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.6.2-macOS.zip`**（約 537 KB，Apple Silicon macOS 13.0+）並解壓縮。
+2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
+   ```bash
+   xattr -cr "Google Drive Folder Mirror Tool.app"
+   ```
+3. 雙擊 **`Google Drive Folder Mirror Tool.app`** 即可開啟視窗。
+
+### 方法二：自行從原始碼編譯
+1. 確認已安裝 Xcode Command Line Tools，執行 `bash build.sh` 即可產生 **`Google Drive Folder Mirror Tool.app`**。
+
+### 基本操作
+1. 確認頂部 `rclone` 狀態與 **Google 帳號** 下拉選單（未安裝可直接在 App 內點擊「安裝 rclone」）。
+2. 貼上 **Google Drive 資料夾 ID（或網址）**。
+3. 點擊 **「選擇資料夾…」** 挑選本機或外接硬碟儲存位置。
+4. 可先按 **「驗證並測試」** 確認無誤，再按 **「開始下載」**。
 
 ## 自行重新編譯
 
