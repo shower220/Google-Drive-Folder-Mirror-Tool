@@ -1175,7 +1175,7 @@ struct ContentView: View {
                         .foregroundStyle(.blue)
                         .clipShape(Capsule())
                 }
-                Text("Google 雲端硬碟資料夾批次下載工具（支援我的雲端／共用雲端／與我共用、所有檔案格式與斷點續傳）")
+                Text("Google Drive 資料夾批次下載工具（支援所有檔案格式、斷點續傳與自動漏檔驗證）")
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
             }

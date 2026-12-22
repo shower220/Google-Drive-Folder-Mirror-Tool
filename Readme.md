@@ -1,6 +1,6 @@
 # Google Drive Folder Mirror Tool (v2.8.0)
 
-專為 macOS 打造的 **SwiftUI 原生視窗版 Google 雲端硬碟資料夾批次下載工具**（支援我的雲端硬碟、共用雲端硬碟與與我共用），不限檔案格式，並具備斷點續傳與自動漏檔驗證。
+專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
 ## 畫面預覽
 
@@ -8,7 +8,7 @@
 
 ## 特色
 
-- **支援所有資料夾類型與檔案格式**：支援「我的雲端硬碟」、「共用雲端硬碟」與「與我共用」中任何有權限讀取的資料夾；照片、影片、PDF、Office 文件、壓縮檔、RAW、音訊等皆可完整遞迴下載並保留原資料夾結構（Google Docs / Sheets / Slides 原生文件會自動匯出成 `.docx` / `.xlsx` / `.pptx`）。
+- **支援所有檔案格式**：任何有權限讀取的 Google Drive 資料夾，無論照片、影片、PDF、Office 文件、壓縮檔、RAW、音訊等皆可完整遞迴下載並保留原資料夾結構（Google Docs / Sheets / Slides 原生文件會自動匯出成 `.docx` / `.xlsx` / `.pptx`）。
 - **單一原生視窗**：免跳出多個對話框與終端機黑視窗。
 - **內建環境管理**：
   - 自動偵測 `rclone` 狀態，未安裝可點擊「安裝 rclone」（透過 Homebrew，不常駐背景）。
