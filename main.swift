@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.6.3
+// 版本: v2.7.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.6.3"
+    static let version = "v2.7.0"
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {

@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # ============================================================
-# 編譯 SwiftUI 原生 macOS App (免開 Xcode)
-# 版本: v2.6.3
+# 編譯 SwiftUI 原生 macOS Universal App (Apple Silicon + Intel)
+# 免開 Xcode，自動透過 lipo 合併 arm64 與 x86_64
+# 版本: v2.7.0
 # ============================================================
 set -euo pipefail
 
 APP_NAME="Google Drive Folder Mirror Tool"
-APP_VERSION="v2.6.3"
+APP_VERSION="v2.7.0"
 BUNDLE_ID="local.gdrive.folder-mirror-tool"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_BUNDLE="${SCRIPT_DIR}/${APP_NAME}.app"
+TARGET_MIN="13.0"
 
-echo "[${APP_NAME}] 開始編譯版本: ${APP_VERSION}"
+echo "[${APP_NAME}] 開始編譯 Universal Binary 版本: ${APP_VERSION}"
 
 # 清理舊 bundle
 rm -rf "${APP_BUNDLE}"
@@ -22,11 +24,29 @@ if [[ -f "${SCRIPT_DIR}/AppIcon.icns" ]]; then
   cp "${SCRIPT_DIR}/AppIcon.icns" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 fi
 
-# 編譯 SwiftUI 執行檔
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "${TMP_DIR}"' EXIT
+
+ARM_BIN="${TMP_DIR}/${APP_NAME}_arm64"
+X86_BIN="${TMP_DIR}/${APP_NAME}_x86_64"
+OUT_BIN="${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+
+echo "  • 編譯 Apple Silicon (arm64)..."
 swiftc -O -swift-version 5 \
   -parse-as-library \
-  -o "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" \
+  -target "arm64-apple-macosx${TARGET_MIN}" \
+  -o "${ARM_BIN}" \
   "${SCRIPT_DIR}/main.swift"
+
+echo "  • 編譯 Intel (x86_64)..."
+swiftc -O -swift-version 5 \
+  -parse-as-library \
+  -target "x86_64-apple-macosx${TARGET_MIN}" \
+  -o "${X86_BIN}" \
+  "${SCRIPT_DIR}/main.swift"
+
+echo "  • 合併為 Universal Binary (lipo)..."
+lipo -create -output "${OUT_BIN}" "${ARM_BIN}" "${X86_BIN}"
 
 # 產生 Info.plist
 cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
@@ -51,7 +71,7 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
-  <string>13.0</string>
+  <string>${TARGET_MIN}</string>
   <key>NSHighResolutionCapable</key>
   <true/>
 </dict>
@@ -61,4 +81,5 @@ EOF
 # 本機 ad-hoc 簽章
 codesign --force --deep --sign - "${APP_BUNDLE}" >/dev/null 2>&1 || true
 
-echo "✅ 編譯完成：${APP_BUNDLE}"
+echo "✅ Universal Binary 編譯完成：${APP_BUNDLE}"
+file "${OUT_BIN}"
