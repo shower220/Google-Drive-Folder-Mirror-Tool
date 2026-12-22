@@ -69,14 +69,14 @@
 <body>
   <main>
     <h1>Google Drive Folder Mirror Tool <span class="badge">v2.8.0</span></h1>
-    <p>專為 macOS 打造的 <strong>SwiftUI 原生視窗版 Google 共用雲端硬碟資料夾批次下載工具</strong>，支援所有檔案格式、斷點續傳與自動漏檔驗證。</p>
+    <p>專為 macOS 打造的 <strong>SwiftUI 原生視窗版 Google 雲端硬碟資料夾批次下載工具</strong>（支援我的雲端硬碟、共用雲端硬碟與與我共用），不限檔案格式，並具備斷點續傳與自動漏檔驗證。</p>
 
     <h2>畫面預覽</h2>
     <p><img src="assets/screenshot.jpg" alt="Google Drive Folder Mirror Tool 介面預覽" style="max-width: 100%; border-radius: 10px; border: 1px solid var(--border);" /></p>
 
     <h2>特色</h2>
     <ul>
-      <li><strong>支援所有檔案格式</strong>：照片、影片、PDF、Office 文件、壓縮檔、RAW、音訊等皆可完整遞迴下載並保留原資料夾結構（Google Docs / Sheets / Slides 原生文件會自動匯出成 <code>.docx</code> / <code>.xlsx</code> / <code>.pptx</code>）。</li>
+      <li><strong>支援所有資料夾類型與檔案格式</strong>：支援「我的雲端硬碟」、「共用雲端硬碟」與「與我共用」中任何有權限讀取的資料夾；照片、影片、PDF、Office 文件、壓縮檔、RAW、音訊等皆可完整遞迴下載並保留原資料夾結構（Google Docs / Sheets / Slides 原生文件會自動匯出成 <code>.docx</code> / <code>.xlsx</code> / <code>.pptx</code>）。</li>
       <li><strong>單一原生視窗</strong>：免跳出多個對話框與終端機黑視窗。</li>
       <li><strong>內建環境管理</strong>：自動偵測 <code>rclone</code>（未安裝可透過 Homebrew 一鍵安裝，不常駐背景），下拉選單隨時切換多個 Google 帳號，內建「新增連線」與「刪除連線」（預設唯讀權限）。</li>
       <li><strong>一鍵驗證並測試</strong>：貼上資料夾 ID 或完整 Google Drive 網址後，點擊 <strong>「驗證並測試」</strong> 一次完成快速驗證（<code>--dirs-only</code>）與空跑測試（<code>--dry-run</code>）；點擊 <strong>「開始下載」</strong> 時若尚未驗證亦會自動先驗證。</li>

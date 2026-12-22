@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.8.0
+// 版本: v2.8.1
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.8.0"
+    static let version = "v2.8.1"
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
@@ -1175,7 +1175,7 @@ struct ContentView: View {
                         .foregroundStyle(.blue)
                         .clipShape(Capsule())
                 }
-                Text("Google 共用雲端硬碟資料夾批次下載工具（支援所有檔案格式、斷點續傳與漏檔驗證）")
+                Text("Google 雲端硬碟資料夾批次下載工具（支援我的雲端／共用雲端／與我共用、所有檔案格式與斷點續傳）")
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
             }
