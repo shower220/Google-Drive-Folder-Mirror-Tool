@@ -1,0 +1,74 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-windows.yml'
+    tags: [ 'win-v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/win-v*') {
+            $ver = $env:GITHUB_REF_NAME.Substring(4)
+          } else {
+            $ver = "v1.0.0"
+          }
+          echo "tag=$ver" >> $env:GITHUB_OUTPUT
+          echo "num=$($ver.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+
+      - name: Publish single-file EXE (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish GoogleDriveFolderMirrorTool.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:InformationalVersion="${{ steps.version.outputs.tag }}" `
+            -p:Version="${{ steps.version.outputs.num }}" `
+            -o publish
+
+          $exeName = "Google-Drive-Folder-Mirror-Tool-${{ steps.version.outputs.tag }}-Windows-x64.exe"
+          Copy-Item "publish/GoogleDriveFolderMirrorTool.exe" "publish/$exeName"
+          Remove-Item "publish/GoogleDriveFolderMirrorTool.exe"
+          ls publish/
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Google-Drive-Folder-Mirror-Tool-Windows-x64
+          path: windows/publish/*.exe
+
+      - name: Create GitHub Release (on win-v* tag push)
+        if: startsWith(github.ref, 'refs/tags/win-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: windows/publish/*.exe
+          name: "Windows ${{ steps.version.outputs.tag }}"
+          generate_release_notes: true

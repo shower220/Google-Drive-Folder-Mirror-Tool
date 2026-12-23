@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Drive Folder Mirror Tool (Windows) v1.0.0</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --code-bg: #f1f5f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #cbd5e1;
+        --border: #334155;
+        --accent: #60a5fa;
+        --code-bg: #0b1220;
+      }
+    }
+    body {
+      font-family: "Microsoft JhengHei UI", -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      margin: 0;
+      padding: 32px 16px;
+    }
+    main {
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+    h1, h2, h3 { line-height: 1.3; }
+    h1 { margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    h2 { margin-top: 28px; color: var(--accent); }
+    code, pre {
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--code-bg);
+      border-radius: 6px;
+    }
+    code { padding: 2px 6px; font-size: 0.92em; }
+    pre { padding: 14px; overflow-x: auto; border: 1px solid var(--border); }
+    li { margin-bottom: 6px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.55em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Google Drive Folder Mirror Tool (Windows) <span class="badge">v1.0.0</span></h1>
+    <p>專為 Windows 10/11 打造的 <strong>C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具</strong>，完整對齊 macOS Universal <code>v2.10.0</code> 所有核心功能，支援免安裝單一 <code>.exe</code> 執行檔。</p>
+
+    <h2>特色</h2>
+    <ul>
+      <li><strong>免安裝單一 <code>.exe</code></strong>：透過 GitHub Actions (<code>windows-latest</code>) 自動編譯打包為 Self-Contained 單一執行檔，使用者電腦不需預裝 .NET Runtime。</li>
+      <li><strong>支援所有檔案格式</strong>：任何有權限讀取的 Google Drive 資料夾（照片、影片、PDF、Office、壓縮檔、RAW 等）皆可完整遞迴下載並保留原結構。</li>
+      <li><strong>單一原生視窗（無黑窗）</strong>：所有 <code>rclone.exe</code> 子程序皆啟用 <code>CreateNoWindow = true</code>，不跳出黑色命令提示字元視窗。</li>
+      <li><strong>一鍵下載安裝 <code>rclone.exe</code></strong>：自動偵測 <code>rclone.exe</code>；若未安裝可直接點擊按鈕從官方下載解壓至 <code>%APPDATA%\GoogleDriveFolderMirrorTool\bin\</code>，不需手動設定 PATH。</li>
+      <li><strong>多帳號管理</strong>：支援下拉切換多個 Google 帳號，內建「新增連線」（預設唯讀 <code>drive.readonly</code> 防誤刪）與「刪除連線」。</li>
+      <li><strong>自動建立來源資料夾名稱</strong>：驗證後自動透過 Google Drive API v3 查詢來源資料夾名稱，並自動過濾 Windows 禁用字元（<code>&lt; &gt; : " / \ | ? *</code> 及尾端空白/句點），在本機先建立同名資料夾再複製。</li>
+      <li><strong>一鍵驗證並測試</strong>：貼上 Folder ID 或完整網址後，點擊 <strong>「驗證並測試」</strong> 一次完成快速驗證（<code>--dirs-only</code>）與空跑測試（<code>--dry-run</code>）。</li>
+      <li><strong>歷史紀錄與未完成任務續傳</strong>：本機儲存於 <code>%APPDATA%\GoogleDriveFolderMirrorTool\</code>（<code>history.json</code>、<code>pending_job.json</code>）；若下載中途關閉或中斷，下次開啟會自動詢問是否續傳。</li>
+      <li><strong>防休眠、即時進度條與自動漏檔驗證</strong>：內建 Win32 <code>SetThreadExecutionState</code> 防休眠，即時解析 <code>--use-json-log</code> 顯示速度／ETA／容量，完整 Log 寫入 <code>%USERPROFILE%\Desktop\rclone_logs\</code>，完成後可自動執行 <code>rclone check --one-way</code>。</li>
+      <li><strong>自動檢查更新</strong>：啟動時自動檢查 GitHub Tags，有新版本時於版本號右側顯示可點擊的 <strong><code>GitHub 有更新 ↗</code></strong>。</li>
+    </ul>
+
+    <h2>專案檔案清單</h2>
+    <ul>
+      <li><code>GoogleDriveFolderMirrorTool.csproj</code>：.NET 8 WPF 單一 <code>.exe</code> 專案設定</li>
+      <li><code>App.xaml</code> / <code>App.xaml.cs</code>：應用程式進入點與現代化樣式資源</li>
+      <li><code>MainWindow.xaml</code> / <code>MainWindow.xaml.cs</code>：主視窗介面與核心下載/驗證/續傳邏輯</li>
+      <li><code>AddRemoteWindow.xaml</code> / <code>AddRemoteWindow.xaml.cs</code>：新增 Google Drive 連線對話框</li>
+      <li><code>HistoryWindow.xaml</code> / <code>HistoryWindow.xaml.cs</code>：本機歷史紀錄管理視窗</li>
+      <li><code>Models.cs</code>：資料模型與版本資訊（<code>v1.0.0</code>）</li>
+      <li><code>NativeHelpers.cs</code>：Windows 防休眠、檔案總管、系統通知與路徑管理</li>
+      <li><code>RcloneService.cs</code>：<code>rclone.exe</code> 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查</li>
+      <li><code>Assets/AppIcon.ico</code>：多尺寸（16～256px）Windows 應用程式圖示</li>
+      <li><code>.github/workflows/build-windows.yml</code>：自動打包單一 <code>.exe</code> 並發佈 GitHub Release 的 CI 設定</li>
+      <li><code>Readme.md</code> / <code>Readme.html</code>：說明文件</li>
+    </ul>
+
+    <h2>如何自動打包成 <code>.exe</code></h2>
+    <p>本專案已整合於主 repo 的 <code>windows/</code> 專區，並由根目錄 <code>.github/workflows/build-windows.yml</code> 自動打包：</p>
+    <ol>
+      <li>當 <code>windows/</code> 目錄有更新推送至 <code>main</code>，或推送 <code>win-v*</code> Tag 時，GitHub Actions 會自動在 <code>windows-latest</code> 上編譯單一 <code>.exe</code>：
+        <pre><code>git tag win-v1.0.0
+git push origin win-v1.0.0</code></pre>
+      </li>
+      <li>GitHub Actions 會自動產出 <strong><code>Google-Drive-Folder-Mirror-Tool-v1.0.0-Windows-x64.exe</code></strong>（推送 <code>win-v*</code> Tag 時會自動發佈到 GitHub Releases 供直接下載）。</li>
+      <li>啟動更新檢查僅會比對 <strong><code>win-v*</code></strong> 開頭的 Tags，不會與 macOS 版的 <code>v*</code> Tags 衝突。</li>
+    </ol>
+
+    <h3>在 Windows 本機自行編譯</h3>
+    <pre><code>cd windows
+dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish</code></pre>
+
+    <h2>重要版本紀錄</h2>
+    <ul>
+      <li><strong>v1.0.0</strong>：Windows 原生 WPF 版初版發布，完整對齊 macOS Universal <code>v2.10.0</code> 功能（自動下載安裝 <code>rclone.exe</code>、多帳號管理、自動建立來源資料夾名稱、防休眠、未完成任務續傳、即時進度解析、自動漏檔驗證與 GitHub 更新提示）。</li>
+    </ul>
+
+    <h2>授權（License）</h2>
+    <p>本專案採用 <a href="LICENSE">MIT License</a> 授權。</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<Window x:Class="GoogleDriveFolderMirrorTool.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="下載歷史紀錄"
+        Width="660"
+        Height="460"
+        MinWidth="520"
+        MinHeight="340"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource AppBgBrush}"
+        FontFamily="Microsoft JhengHei UI, Segoe UI">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="本機下載歷史紀錄"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="紀錄僅儲存於本機 %APPDATA%\GoogleDriveFolderMirrorTool\history.json"
+                           FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Margin="0,3,0,0" />
+            </StackPanel>
+            <Button Content="清空全部"
+                    Style="{StaticResource DangerButton}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Click="ClearAllButton_Click" />
+        </Grid>
+
+        <Border Grid.Row="1"
+                Style="{StaticResource CardBorder}"
+                Padding="0">
+            <Grid>
+                <TextBlock x:Name="EmptyHintText"
+                           Text="目前尚無成功下載的紀錄。"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           FontSize="13.5"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed" />
+
+                <ListBox x:Name="HistoryListBox"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="HistoryListBox_MouseDoubleClick">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="12,10" />
+                            <Setter Property="BorderBrush" Value="#E2E8F0" />
+                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding DisplayTitle}"
+                                               FontSize="13.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#0F172A"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding LocalPath}"
+                                               FontSize="12"
+                                               Foreground="#475569"
+                                               Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding SummaryLine}"
+                                               FontSize="11.5"
+                                               Foreground="#64748B"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="帶入"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Padding="12,5"
+                                            Margin="0,0,6,0"
+                                            Tag="{Binding}"
+                                            Click="ApplyButton_Click" />
+                                    <Button Content="刪除"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Padding="10,5"
+                                            Tag="{Binding}"
+                                            Click="DeleteButton_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="關閉"
+                    Style="{StaticResource SecondaryButton}"
+                    Click="CloseButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>
