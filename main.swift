@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.11.0
+// 版本: v2.11.1
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.11.0"
+    static let version = "v2.11.1"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -1273,7 +1273,17 @@ struct ContentView: View {
         .padding(22)
         .font(.system(size: 15))
         .controlSize(.large)
-        .frame(minWidth: 880, minHeight: isLogExpanded ? 720 : 560)
+        .frame(minWidth: 880)
+        .fixedSize(horizontal: false, vertical: true)
+        .onChange(of: isLogExpanded) { _ in
+            fitWindowToContent(animated: true)
+        }
+        .onChange(of: showAdvanced) { _ in
+            fitWindowToContent(animated: true)
+        }
+        .onAppear {
+            fitWindowToContent(animated: false)
+        }
         .sheet(isPresented: $vm.showAddRemoteSheet) {
             AddRemoteSheet(vm: vm)
         }
@@ -1307,6 +1317,23 @@ struct ContentView: View {
                 要立即繼續下載未完成的檔案嗎？
                 """)
             }
+        }
+    }
+
+    private func fitWindowToContent(animated: Bool) {
+        DispatchQueue.main.async {
+            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+                  let contentView = window.contentView else { return }
+            contentView.layoutSubtreeIfNeeded()
+            let targetContentHeight = contentView.fittingSize.height
+            let frameRect = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: window.frame.width, height: targetContentHeight))
+            var newFrame = window.frame
+            let deltaH = frameRect.height - newFrame.height
+            guard abs(deltaH) > 1 else { return }
+            // 保持視窗頂端（左上角）不動，只縮放底邊
+            newFrame.origin.y -= deltaH
+            newFrame.size.height = frameRect.height
+            window.setFrame(newFrame, display: true, animate: animated)
         }
     }
 
@@ -1697,7 +1724,7 @@ struct ContentView: View {
                         }
                         .padding(10)
                     }
-                    .frame(minHeight: 160)
+                    .frame(height: 190)
                     .background(Color(nsColor: .textBackgroundColor))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(
