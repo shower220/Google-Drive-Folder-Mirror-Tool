@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.9.0
+// 版本: v2.10.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.9.0"
+    static let version = "v2.10.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -17,6 +17,7 @@ enum AppInfo {
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
     var id: String { folderID }
     let folderID: String
+    var folderName: String?
     var remote: String
     var localPath: String
     var lastSuccessAt: Date
@@ -26,6 +27,7 @@ struct MirrorHistoryItem: Codable, Identifiable, Equatable {
 
 struct PendingDownloadJob: Codable, Equatable {
     let folderID: String
+    var folderName: String?
     var remote: String
     var localPath: String
     var startedAt: Date
@@ -43,7 +45,7 @@ struct PendingDownloadJob: Codable, Equatable {
 enum ValidationState: Equatable {
     case idle
     case validating
-    case valid(folderID: String, clearTeamDrive: Bool)
+    case valid(folderID: String, folderName: String?, clearTeamDrive: Bool)
     case invalid(message: String)
 }
 
@@ -293,9 +295,10 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func recordSuccessfulDownload(folderID: String, remote: String, localPath: String, fileCount: Int, totalBytesText: String) {
+    private func recordSuccessfulDownload(folderID: String, folderName: String?, remote: String, localPath: String, fileCount: Int, totalBytesText: String) {
         let item = MirrorHistoryItem(
             folderID: folderID,
+            folderName: folderName,
             remote: remote,
             localPath: localPath,
             lastSuccessAt: Date(),
@@ -595,10 +598,15 @@ final class AppViewModel: ObservableObject {
                 ]
             )
             if first.exitCode == 0 {
+                let name = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    self.validationState = .valid(folderID: fid, clearTeamDrive: false)
-                    self.appendLog("✅ 資料夾驗證成功：\(fid)")
+                    self.validationState = .valid(folderID: fid, folderName: name, clearTeamDrive: false)
+                    if let name = name {
+                        self.appendLog("✅ 資料夾驗證成功：\(name)（\(fid)）")
+                    } else {
+                        self.appendLog("✅ 資料夾驗證成功：\(fid)")
+                    }
                     if let dryRun = thenStartDryRun {
                         self.startCopy(dryRun: dryRun)
                     }
@@ -621,10 +629,15 @@ final class AppViewModel: ObservableObject {
                 ]
             )
             if second.exitCode == 0 {
+                let name = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    self.validationState = .valid(folderID: fid, clearTeamDrive: true)
-                    self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(fid)")
+                    self.validationState = .valid(folderID: fid, folderName: name, clearTeamDrive: true)
+                    if let name = name {
+                        self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(name)（\(fid)）")
+                    } else {
+                        self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(fid)")
+                    }
                     if let dryRun = thenStartDryRun {
                         self.startCopy(dryRun: dryRun)
                     }
@@ -692,8 +705,29 @@ final class AppViewModel: ObservableObject {
     func startCopy(dryRun: Bool) {
         guard !isRunning else { return }
         guard let rclone = rclonePath else { return }
-        guard case let .valid(folderID, clearTeamDrive) = validationState else { return }
+        guard case let .valid(folderID, folderName, clearTeamDrive) = validationState else { return }
         guard !localPath.isEmpty else { return }
+
+        let baseLocalPath = localPath
+        let safeFolderName = folderName.map { Self.sanitizeFolderName($0) }.flatMap { $0.isEmpty ? nil : $0 }
+        let destinationPath: String
+        if let safeName = safeFolderName {
+            destinationPath = (baseLocalPath as NSString).appendingPathComponent(safeName)
+            if !dryRun {
+                do {
+                    try FileManager.default.createDirectory(atPath: destinationPath, withIntermediateDirectories: true)
+                } catch {
+                    statusBannerIcon = "xmark.octagon.fill"
+                    statusBannerColor = .red
+                    statusHeadline = "無法建立本機資料夾"
+                    statusDetail = "\(destinationPath)：\(error.localizedDescription)"
+                    appendLog("❌ 無法建立本機目標資料夾：\(destinationPath)（\(error.localizedDescription)）")
+                    return
+                }
+            }
+        } else {
+            destinationPath = baseLocalPath
+        }
 
         let logURL = makeLogFileURL(folderID: folderID, prefix: dryRun ? "dryrun" : "download")
         activeLogFileURL = logURL
@@ -704,8 +738,9 @@ final class AppViewModel: ObservableObject {
             lastPendingSaveDate = Date()
             savePendingJob(PendingDownloadJob(
                 folderID: folderID,
+                folderName: safeFolderName,
                 remote: selectedRemote,
-                localPath: localPath,
+                localPath: baseLocalPath,
                 startedAt: Date(),
                 lastUpdatedAt: Date(),
                 lastFileCount: 0,
@@ -730,7 +765,7 @@ final class AppViewModel: ObservableObject {
         var args: [String] = [
             "copy",
             "\(selectedRemote):",
-            localPath,
+            destinationPath,
             "--drive-root-folder-id", folderID,
             "--fast-list",
             "--transfers", "\(transfers)",
@@ -762,7 +797,7 @@ final class AppViewModel: ObservableObject {
         }
 
         appendLog("▶ 開始\(mode.rawValue) | 連線: \(selectedRemote) | ID: \(folderID)")
-        appendLog("   本機路徑: \(localPath)")
+        appendLog("   目標路徑: \(destinationPath)\(safeFolderName != nil ? "（已包含來源資料夾名稱）" : "")")
         appendLog("   紀錄檔案: \(logURL.path)")
         appendLog("⏳ 正在掃描雲端與本機資料夾清單，請稍候...")
 
@@ -791,7 +826,7 @@ final class AppViewModel: ObservableObject {
                     self.statusBannerIcon = "checkmark.circle.fill"
                     self.statusBannerColor = .green
                     self.statusHeadline = "✅ 空跑測試成功！（未實際下載任何檔案）"
-                    self.statusDetail = "連線、權限與本機路徑皆正常，確認無誤後可點擊「開始下載」。"
+                    self.statusDetail = "將下載至：\(destinationPath)"
                     self.appendLog("✅ 空跑測試成功！詳細紀錄已存於：\(logURL.path)")
                     self.sendNotification(title: "\(AppInfo.name) (\(AppInfo.version))", body: "空跑測試成功！可點擊「開始下載」。")
                 } else {
@@ -800,18 +835,19 @@ final class AppViewModel: ObservableObject {
                     self.statusBannerIcon = "checkmark.circle.fill"
                     self.statusBannerColor = .green
                     self.statusHeadline = "✅ 正式下載完成！"
-                    self.statusDetail = self.autoCheckAfterDownload ? "即將自動執行漏檔驗證…" : "所有檔案已下載完成。"
+                    self.statusDetail = self.autoCheckAfterDownload ? "即將自動執行漏檔驗證…" : "所有檔案已下載至：\(destinationPath)"
                     self.appendLog("✅ 正式下載完成！（結束代碼: 0）")
                     self.recordSuccessfulDownload(
                         folderID: folderID,
+                        folderName: safeFolderName,
                         remote: self.selectedRemote,
-                        localPath: self.localPath,
+                        localPath: baseLocalPath,
                         fileCount: max(self.transferredFilesCount, self.totalFilesCount),
                         totalBytesText: self.totalBytesText == "—" ? self.transferredBytesText : self.totalBytesText
                     )
                     self.clearPendingJob()
                     if self.autoCheckAfterDownload {
-                        self.startCheck(folderID: folderID, clearTeamDrive: clearTeamDrive)
+                        self.startCheck(folderID: folderID, destinationPath: destinationPath, clearTeamDrive: clearTeamDrive)
                     } else {
                         self.sendNotification(title: "\(AppInfo.name) (\(AppInfo.version))", body: "正式下載完成！")
                     }
@@ -826,7 +862,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func startCheck(folderID: String, clearTeamDrive: Bool) {
+    private func startCheck(folderID: String, destinationPath: String, clearTeamDrive: Bool) {
         guard let rclone = rclonePath else { return }
         let logURL = makeLogFileURL(folderID: folderID, prefix: "check")
         activeLogFileURL = logURL
@@ -843,7 +879,7 @@ final class AppViewModel: ObservableObject {
         var args: [String] = [
             "check",
             "\(selectedRemote):",
-            localPath,
+            destinationPath,
             "--drive-root-folder-id", folderID,
             "--one-way",
             "--fast-list",
@@ -1100,6 +1136,60 @@ final class AppViewModel: ObservableObject {
     }
 
     // MARK: - 靜態工具
+
+    nonisolated private static func sanitizeFolderName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let replaced = trimmed
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        if replaced == "." || replaced == ".." {
+            return ""
+        }
+        return replaced
+    }
+
+    nonisolated private static func fetchGoogleDriveFolderName(rclone: String, remote: String, folderID: String) -> String? {
+        let dump = runQuickCommand(executable: rclone, arguments: ["config", "dump"])
+        guard dump.exitCode == 0,
+              let dumpData = dump.output.data(using: .utf8),
+              let allConfigs = try? JSONSerialization.jsonObject(with: dumpData) as? [String: Any],
+              let remoteCfg = allConfigs[remote] as? [String: Any],
+              let tokenStr = remoteCfg["token"] as? String,
+              let tokenData = tokenStr.data(using: .utf8),
+              let tokenObj = try? JSONSerialization.jsonObject(with: tokenData) as? [String: Any],
+              let accessToken = tokenObj["access_token"] as? String,
+              !accessToken.isEmpty else {
+            return nil
+        }
+
+        let encodedID = folderID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? folderID
+        guard let url = URL(string: "https://www.googleapis.com/drive/v3/files/\(encodedID)?fields=id,name&supportsAllDrives=true") else {
+            return nil
+        }
+
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 10
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+
+        let sem = DispatchSemaphore(value: 0)
+        var resultName: String? = nil
+
+        URLSession.shared.dataTask(with: req) { data, response, _ in
+            defer { sem.signal() }
+            guard let data = data,
+                  let http = response as? HTTPURLResponse,
+                  http.statusCode == 200,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let name = obj["name"] as? String else {
+                return
+            }
+            let safe = sanitizeFolderName(name)
+            resultName = safe.isEmpty ? nil : safe
+        }.resume()
+
+        _ = sem.wait(timeout: .now() + 10)
+        return resultName
+    }
 
     nonisolated private static func findExecutable(named name: String) -> String? {
         let candidates = [
@@ -1429,11 +1519,11 @@ struct ContentView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
-        case let .valid(folderID, clearTeamDrive):
+        case let .valid(folderID, folderName, clearTeamDrive):
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                Text("驗證成功：\(folderID)\(clearTeamDrive ? "（跨共用硬碟模式）" : "")")
+                Text("驗證成功：\(folderName.map { "\($0)（\(folderID)）" } ?? folderID)\(clearTeamDrive ? " [跨共用硬碟]" : "")")
                     .font(.system(size: 13))
                     .foregroundStyle(.green)
             }
@@ -1725,8 +1815,8 @@ struct HistorySheet: View {
                         ForEach(vm.historyItems) { item in
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack {
-                                    Text(item.folderID)
-                                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                    Text(item.folderName.map { "\($0)  (\(item.folderID))" } ?? item.folderID)
+                                        .font(.system(size: 14, weight: .semibold))
                                         .textSelection(.enabled)
                                     Spacer()
                                     Text(AppViewModel.formatHistoryDate(item.lastSuccessAt))
