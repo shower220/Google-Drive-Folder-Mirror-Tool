@@ -214,55 +214,103 @@ public static partial class RcloneService
     }
 
     /// <summary>
-    /// 透過 rclone config dump 取得最新 OAuth token，呼叫 Google Drive API v3 查詢資料夾真實名稱
+    /// 透過 rclone config dump 取得最新 OAuth token，呼叫 Google Drive API v3 查詢資料夾真實名稱（含 403/429/5xx 退避重試）
     /// </summary>
-    public static async Task<string?> FetchGoogleDriveFolderNameAsync(
+    public static async Task<(string? Name, string? ErrorReason)> FetchGoogleDriveFolderNameAsync(
         string rclonePath,
         string remote,
         string folderId,
         CancellationToken ct = default)
     {
+        string? accessToken;
         try
         {
             var dump = await RunQuickCommandAsync(rclonePath, ["config", "dump"], ct);
-            if (dump.ExitCode != 0 || string.IsNullOrWhiteSpace(dump.StdOut)) return null;
+            if (dump.ExitCode != 0 || string.IsNullOrWhiteSpace(dump.StdOut))
+                return (null, "無法讀取 OAuth Token");
 
             using var dumpDoc = JsonDocument.Parse(dump.StdOut);
-            if (!dumpDoc.RootElement.TryGetProperty(remote, out var remoteCfg)) return null;
-            if (!remoteCfg.TryGetProperty("token", out var tokenProp)) return null;
+            if (!dumpDoc.RootElement.TryGetProperty(remote, out var remoteCfg))
+                return (null, "無法讀取帳號設定");
+            if (!remoteCfg.TryGetProperty("token", out var tokenProp))
+                return (null, "無法讀取 OAuth Token");
 
             var tokenStr = tokenProp.GetString();
-            if (string.IsNullOrWhiteSpace(tokenStr)) return null;
+            if (string.IsNullOrWhiteSpace(tokenStr))
+                return (null, "無法讀取 OAuth Token");
 
             using var tokenDoc = JsonDocument.Parse(tokenStr);
-            if (!tokenDoc.RootElement.TryGetProperty("access_token", out var accessTokenProp)) return null;
+            if (!tokenDoc.RootElement.TryGetProperty("access_token", out var accessTokenProp))
+                return (null, "無法讀取 OAuth Token");
 
-            var accessToken = accessTokenProp.GetString();
-            if (string.IsNullOrWhiteSpace(accessToken)) return null;
-
-            var encodedId = Uri.EscapeDataString(folderId);
-            var url = $"https://www.googleapis.com/drive/v3/files/{encodedId}?fields=id,name&supportsAllDrives=true";
-
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(10));
-
-            using var resp = await SharedHttp.SendAsync(req, cts.Token);
-            if (!resp.IsSuccessStatusCode) return null;
-
-            var json = await resp.Content.ReadAsStringAsync(cts.Token);
-            using var fileDoc = JsonDocument.Parse(json);
-            if (!fileDoc.RootElement.TryGetProperty("name", out var nameProp)) return null;
-
-            var safe = SanitizeWindowsFolderName(nameProp.GetString() ?? string.Empty);
-            return string.IsNullOrWhiteSpace(safe) ? null : safe;
+            accessToken = accessTokenProp.GetString();
+            if (string.IsNullOrWhiteSpace(accessToken))
+                return (null, "無法讀取 OAuth Token");
         }
-        catch
+        catch (Exception ex)
         {
-            return null;
+            return (null, ex.Message);
         }
+
+        var encodedId = Uri.EscapeDataString(folderId);
+        var url = $"https://www.googleapis.com/drive/v3/files/{encodedId}?fields=id,name&supportsAllDrives=true";
+        string? lastReason = null;
+
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            bool shouldRetry = false;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(TimeSpan.FromSeconds(10));
+
+                using var resp = await SharedHttp.SendAsync(req, cts.Token);
+                if (resp.IsSuccessStatusCode)
+                {
+                    var json = await resp.Content.ReadAsStringAsync(cts.Token);
+                    using var fileDoc = JsonDocument.Parse(json);
+                    if (fileDoc.RootElement.TryGetProperty("name", out var nameProp))
+                    {
+                        var safe = SanitizeWindowsFolderName(nameProp.GetString() ?? string.Empty);
+                        if (!string.IsNullOrWhiteSpace(safe))
+                            return (safe, null);
+                    }
+                    return (null, "API 未回傳資料夾名稱");
+                }
+
+                int code = (int)resp.StatusCode;
+                if (code == 403 || code == 429 || code >= 500)
+                {
+                    shouldRetry = true;
+                    lastReason = (code == 403 || code == 429)
+                        ? $"Google Drive API 限速（HTTP {code}），建議於「進階傳輸參數」設定專屬 Client ID"
+                        : $"Google Drive API 暫時異常（HTTP {code}）";
+                }
+                else
+                {
+                    lastReason = $"Google Drive API 回應 HTTP {code}";
+                }
+            }
+            catch (Exception ex)
+            {
+                shouldRetry = true;
+                lastReason = ex.Message;
+            }
+
+            if (shouldRetry && attempt < 3)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt), ct);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return (null, lastReason);
     }
 
     /// <summary>

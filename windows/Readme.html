@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Google Drive Folder Mirror Tool (Windows) v2.14.0(win) — 需要勇者幫忙測試回報</title>
+  <title>Google Drive Folder Mirror Tool (Windows) v2.14.1(win) — 需要勇者幫忙測試回報</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -68,14 +68,17 @@
 </head>
 <body>
   <main>
-    <h1>Google Drive Folder Mirror Tool (Windows) <span class="badge">v2.14.0(win)</span> — 需要勇者幫忙測試回報</h1>
-    <p>專為 Windows 10/11 打造的 <strong>C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具</strong>，完整對齊 macOS Universal <code>v2.14.0</code> 所有核心功能，支援免安裝單一 <code>.exe</code> 執行檔。</p>
+    <h1>Google Drive Folder Mirror Tool (Windows) <span class="badge">v2.14.1(win)</span> — 需要勇者幫忙測試回報</h1>
+    <p>專為 Windows 10/11 打造的 <strong>C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具</strong>，完整對齊 macOS Universal <code>v2.14.1</code> 所有核心功能，支援免安裝單一 <code>.exe</code> 執行檔。</p>
 
     <h2>直接下載（免安裝 <code>.exe</code>）</h2>
     <ul>
-      <li><a href="https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.0.win.-Windows-x64.exe"><strong>下載 Google-Drive-Folder-Mirror-Tool-v2.14.0(win)-Windows-x64.exe</strong></a></li>
+      <li><a href="https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.1%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.1.win.-Windows-x64.exe"><strong>下載 Google-Drive-Folder-Mirror-Tool-v2.14.1(win)-Windows-x64.exe</strong></a></li>
       <li>所有版本列表：<a href="https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases">GitHub Releases</a></li>
     </ul>
+    <p style="padding: 12px 16px; border-left: 4px solid #d97706; background: var(--code-bg); border-radius: 6px;">
+      <strong>⚠️ 大量檔案同步注意事項</strong>：若使用 <code>rclone</code> 預設共用金鑰，全球同時存取時容易觸發 HTTP 403 <code>rateLimitExceeded</code>（查詢資料夾名稱失敗或掃描／傳輸變慢）；強烈建議於「進階傳輸參數」填寫免費的專屬 <code>Client ID</code> / <code>Client Secret</code>（詳見根目錄 <a href="../Readme.html">Readme.html</a> 申請教學）。
+    </p>
 
     <h2>特色</h2>
     <ul>
@@ -100,7 +103,7 @@
       <li><code>MainWindow.xaml</code> / <code>MainWindow.xaml.cs</code>：主視窗介面與核心下載/驗證/續傳邏輯</li>
       <li><code>AddRemoteWindow.xaml</code> / <code>AddRemoteWindow.xaml.cs</code>：新增 Google Drive 連線對話框</li>
       <li><code>HistoryWindow.xaml</code> / <code>HistoryWindow.xaml.cs</code>：本機歷史紀錄管理視窗</li>
-      <li><code>Models.cs</code>：資料模型與版本資訊（<code>v2.14.0(win)</code>）</li>
+      <li><code>Models.cs</code>：資料模型與版本資訊（<code>v2.14.1(win)</code>）</li>
       <li><code>NativeHelpers.cs</code>：Windows 防休眠、檔案總管、系統通知與路徑管理</li>
       <li><code>RcloneService.cs</code>：<code>rclone.exe</code> 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查</li>
       <li><code>Assets/AppIcon.ico</code>：多尺寸（16～256px）Windows 應用程式圖示</li>
@@ -125,6 +128,7 @@ dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-c
 
     <h2>重要版本紀錄</h2>
     <ul>
+      <li><strong>v2.14.1(win)</strong>：同步 macOS <code>v2.14.1</code> 修正，針對共用 <code>client_id</code> 觸發 API 限速（HTTP 403/429）查詢資料夾名稱失敗問題，加入 3 次退避重試、本機快取備援與明確警示。</li>
       <li><strong>v2.14.0(win)</strong>：同步 macOS <code>v2.14.0</code> 更新，兩處收合區（「進階傳輸參數」與「執行紀錄」）皆支援點擊整列標題切換、執行紀錄文字框支援雙擊收合／展開，並於掃描清單期間即時顯示已掃描項目數與已耗時。</li>
       <li><strong>v2.13.1(win)</strong>：同步 macOS <code>v2.13.1</code> 更新，新增「可折疊執行紀錄（預設單行收合＋視窗自動緊貼內容高度）」與「選填共用 Google API 憑證（<code>oauth_client.json</code>）」。</li>
       <li><strong>v2.11.0(win)</strong>：版本名改為 <code>v2.11.0(win)</code>，CI Tag 規則同步改為 <code>v*(win)</code>。</li>

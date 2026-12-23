@@ -5,7 +5,7 @@ namespace GoogleDriveFolderMirrorTool;
 public static class AppInfo
 {
     public const string Name = "Google Drive Folder Mirror Tool";
-    public const string Version = "v2.14.0(win)";
+    public const string Version = "v2.14.1(win)";
     public const string RepoUrl = "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool";
     public const string TagsApiUrl = "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=30";
     public const string TagSuffix = "(win)";

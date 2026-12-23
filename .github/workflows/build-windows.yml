@@ -35,7 +35,7 @@ jobs:
           if ($env:GITHUB_REF -like 'refs/tags/v*(win)') {
             $ver = $env:GITHUB_REF_NAME
           } else {
-            $ver = 'v2.14.0(win)'
+            $ver = 'v2.14.1(win)'
           }
           $num = $ver.TrimStart('v') -replace '\(win\)$', ''
           "tag=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append

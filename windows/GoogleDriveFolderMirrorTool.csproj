@@ -12,10 +12,10 @@
     <RootNamespace>GoogleDriveFolderMirrorTool</RootNamespace>
     <Product>Google Drive Folder Mirror Tool</Product>
     <Description>Google Drive 共用雲端硬碟大量檔案批次下載工具 (Windows 原生 WPF 版)</Description>
-    <Version>2.14.0</Version>
-    <AssemblyVersion>2.14.0.0</AssemblyVersion>
-    <FileVersion>2.14.0.0</FileVersion>
-    <InformationalVersion>v2.14.0(win)</InformationalVersion>
+    <Version>2.14.1</Version>
+    <AssemblyVersion>2.14.1.0</AssemblyVersion>
+    <FileVersion>2.14.1.0</FileVersion>
+    <InformationalVersion>v2.14.1(win)</InformationalVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

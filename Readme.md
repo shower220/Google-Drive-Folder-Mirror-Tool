@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Universal) v2.14.0
+# Google Drive Folder Mirror Tool (Universal) v2.14.1
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
@@ -6,8 +6,8 @@
 
 | 平台 | 版本 | 下載連結 | 說明 |
 | :--- | :--- | :--- | :--- |
-| **macOS** *(Apple Silicon + Intel Universal)* | `v2.14.0` | **[Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0/Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip)** | SwiftUI 原生版（需 macOS 13.0+） |
-| **Windows** *(x64 免安裝單一執行檔)* | `v2.14.0(win)` | **[Google-Drive-Folder-Mirror-Tool-v2.14.0(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.0.win.-Windows-x64.exe)** | C# (.NET 8) + WPF 原生版（需要勇者幫忙測試回報，詳見 [`windows/`](windows/)） |
+| **macOS** *(Apple Silicon + Intel Universal)* | `v2.14.1` | **[Google-Drive-Folder-Mirror-Tool-v2.14.1-macOS-Universal.zip](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.1/Google-Drive-Folder-Mirror-Tool-v2.14.1-macOS-Universal.zip)** | SwiftUI 原生版（需 macOS 13.0+） |
+| **Windows** *(x64 免安裝單一執行檔)* | `v2.14.1(win)` | **[Google-Drive-Folder-Mirror-Tool-v2.14.1(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.1%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.1.win.-Windows-x64.exe)** | C# (.NET 8) + WPF 原生版（需要勇者幫忙測試回報，詳見 [`windows/`](windows/)） |
 
 > 查看所有版本與更新紀錄：[GitHub Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)
 
@@ -33,16 +33,16 @@
 
 ## 檔案清單
 
-- `main.swift`：SwiftUI 應用程式原始碼（`v2.14.0`）
+- `main.swift`：SwiftUI 應用程式原始碼（`v2.14.1`）
 - `AppIcon.icns`：已去背圓角的極簡雙資料夾 macOS App 圖示
 - `build.sh`：免開 Xcode 的一鍵編譯腳本（`swiftc` + `lipo`，產出 Apple Silicon + Intel Universal Binary）
-- `Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
+- `Google-Drive-Folder-Mirror-Tool-v2.14.1-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
 - `Readme.md` / `Readme.html`：說明文件
 
 ## 使用方式
 
 ### 方法一：直接下載現成 App（推薦）
-1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.14.1-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
 2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
    ```bash
    xattr -cr "Google Drive Folder Mirror Tool.app"
@@ -58,9 +58,14 @@
 3. 點擊 **「選擇資料夾…」** 挑選本機或外接硬碟儲存位置。
 4. 可先按 **「驗證並測試」** 確認無誤，再按 **「開始下載」**。
 
-## 如何申請專屬 Google Drive `client_id`（選填，建議 2027/4/1 前設定）
+## 如何申請專屬 Google Drive `client_id`（強烈建議，特別是有大量檔案要同步時）
 
-預設情況下 `rclone` 使用的是官方共用 `client_id`，根據 `rclone` 公告，**自 2027 年 4 月 1 日起共用金鑰將被大幅限速**。你可以免費在 Google Cloud 建立一組專屬的 `client_id`（**不需要綁定信用卡，也不會產生任何費用**）：
+> **⚠️ 大量檔案同步注意事項**：預設情況下 `rclone` 使用的是官方共用 `client_id`。當全球同時使用者眾多時，**現在就容易觸發 Google Drive API 每分鐘請求上限（HTTP 403 `rateLimitExceeded`）**，可能導致：
+> - 查詢來源資料夾名稱失敗或逾時（`v2.14.1` 起已加入 3 次退避重試、本機快取備援與明確警示，避免檔案直接寫入母目錄，但仍建議設定專屬金鑰以從根本避免）。
+> - 同步數萬至十數萬個以上檔案時，掃描清單與下載速度明顯變慢或頻繁重試。
+> - 此外，根據 `rclone` 公告，**自 2027 年 4 月 1 日起共用金鑰將被進一步大幅限速**。
+
+你可以免費在 Google Cloud 建立一組專屬的 `client_id`（**不需要綁定信用卡，也不會產生任何費用**）：
 
 1. 前往 [Google Cloud Console](https://console.cloud.google.com/)，登入 Google 帳號並建立一個新專案（名稱隨意，例如 `rclone-drive`）。
 2. 在左側選單進入 **「API 和服務」→「程式庫」**，搜尋 **`Google Drive API`** 並點擊 **「啟用」**。
@@ -79,6 +84,7 @@
 
 ## 重要版本紀錄
 
+- **v2.14.1**：修正共用 `client_id` 觸發 API 限速（HTTP 403/429）時查詢來源資料夾名稱失敗的問題，加入 3 次退避重試、本機快取備援與明確警示，並補充大量檔案同步注意事項。
 - **v2.14.0**：兩處收合區皆支援點擊標題切換；執行紀錄內容框支援雙擊展開／收合；掃描清單期間即時顯示已掃描項目數與耗時。
 - **v2.13.0**：於「進階傳輸參數」新增選填的本機共用 Google API 憑證（`Client ID` / `Client Secret`＋說明視窗），設定一次即可套用於所有新連線，並補齊新版 Google Auth Platform 申請教學。
 - **v2.11.4**：執行紀錄標題旁新增收合箭頭，預設僅顯示最新一行；展開／收合時固定視窗上緣與上方內容，僅伸縮下方訊息框與視窗下緣。

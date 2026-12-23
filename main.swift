@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.14.0
+// 版本: v2.14.1
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.14.0"
+    static let version = "v2.14.1"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -686,14 +686,20 @@ final class AppViewModel: ObservableObject {
                 ]
             )
             if first.exitCode == 0 {
-                let name = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
+                let nameResult = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    self.validationState = .valid(folderID: fid, folderName: name, clearTeamDrive: false)
-                    if let name = name {
+                    let resolvedName = self.resolveFolderNameWithFallback(folderID: fid, fetched: nameResult.name)
+                    self.validationState = .valid(folderID: fid, folderName: resolvedName, clearTeamDrive: false)
+                    if let name = nameResult.name {
                         self.appendLog("✅ 資料夾驗證成功：\(name)（\(fid)）")
+                    } else if let fallback = resolvedName {
+                        self.appendLog("✅ 資料夾驗證成功：\(fallback)（\(fid)，使用本機快取名稱）")
                     } else {
                         self.appendLog("✅ 資料夾驗證成功：\(fid)")
+                        if let reason = nameResult.errorReason {
+                            self.appendLog("⚠️ 無法取得來源資料夾名稱（\(reason)）")
+                        }
                     }
                     if let dryRun = thenStartDryRun {
                         self.startCopy(dryRun: dryRun)
@@ -717,14 +723,20 @@ final class AppViewModel: ObservableObject {
                 ]
             )
             if second.exitCode == 0 {
-                let name = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
+                let nameResult = Self.fetchGoogleDriveFolderName(rclone: rclone, remote: remote, folderID: fid)
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-                    self.validationState = .valid(folderID: fid, folderName: name, clearTeamDrive: true)
-                    if let name = name {
+                    let resolvedName = self.resolveFolderNameWithFallback(folderID: fid, fetched: nameResult.name)
+                    self.validationState = .valid(folderID: fid, folderName: resolvedName, clearTeamDrive: true)
+                    if let name = nameResult.name {
                         self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(name)（\(fid)）")
+                    } else if let fallback = resolvedName {
+                        self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(fallback)（\(fid)，使用本機快取名稱）")
                     } else {
                         self.appendLog("✅ 資料夾驗證成功（跨共用雲端硬碟模式）：\(fid)")
+                        if let reason = nameResult.errorReason {
+                            self.appendLog("⚠️ 無法取得來源資料夾名稱（\(reason)）")
+                        }
                     }
                     if let dryRun = thenStartDryRun {
                         self.startCopy(dryRun: dryRun)
@@ -815,6 +827,9 @@ final class AppViewModel: ObservableObject {
             }
         } else {
             destinationPath = baseLocalPath
+            if !dryRun {
+                appendLog("⚠️ 未取得來源資料夾名稱，將直接寫入本機路徑：\(destinationPath)")
+            }
         }
 
         let logURL = makeLogFileURL(folderID: folderID, prefix: dryRun ? "dryrun" : "download")
@@ -1247,7 +1262,21 @@ final class AppViewModel: ObservableObject {
         return replaced
     }
 
-    nonisolated private static func fetchGoogleDriveFolderName(rclone: String, remote: String, folderID: String) -> String? {
+    private func resolveFolderNameWithFallback(folderID: String, fetched: String?) -> String? {
+        if let fetched = fetched, !fetched.isEmpty {
+            return fetched
+        }
+        if let job = pendingJob, job.folderID == folderID, let cached = job.folderName, !cached.isEmpty {
+            return cached
+        }
+        if let item = historyItems.first(where: { $0.folderID == folderID && ($0.folderName?.isEmpty == false) }),
+           let cached = item.folderName {
+            return cached
+        }
+        return nil
+    }
+
+    nonisolated private static func fetchGoogleDriveFolderName(rclone: String, remote: String, folderID: String) -> (name: String?, errorReason: String?) {
         let dump = runQuickCommand(executable: rclone, arguments: ["config", "dump"])
         guard dump.exitCode == 0,
               let dumpData = dump.output.data(using: .utf8),
@@ -1258,36 +1287,63 @@ final class AppViewModel: ObservableObject {
               let tokenObj = try? JSONSerialization.jsonObject(with: tokenData) as? [String: Any],
               let accessToken = tokenObj["access_token"] as? String,
               !accessToken.isEmpty else {
-            return nil
+            return (nil, "無法讀取 OAuth Token")
         }
 
         let encodedID = folderID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? folderID
         guard let url = URL(string: "https://www.googleapis.com/drive/v3/files/\(encodedID)?fields=id,name&supportsAllDrives=true") else {
-            return nil
+            return (nil, "無效的資料夾 ID")
         }
 
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 10
-        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        var lastReason: String? = nil
+        for attempt in 1...3 {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 10
+            req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
 
-        let sem = DispatchSemaphore(value: 0)
-        var resultName: String? = nil
+            let sem = DispatchSemaphore(value: 0)
+            var resultName: String? = nil
+            var shouldRetry = false
+            var attemptReason: String? = nil
 
-        URLSession.shared.dataTask(with: req) { data, response, _ in
-            defer { sem.signal() }
-            guard let data = data,
-                  let http = response as? HTTPURLResponse,
-                  http.statusCode == 200,
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let name = obj["name"] as? String else {
-                return
+            URLSession.shared.dataTask(with: req) { data, response, err in
+                defer { sem.signal() }
+                if let err = err {
+                    attemptReason = err.localizedDescription
+                    shouldRetry = true
+                    return
+                }
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if status == 200,
+                   let data = data,
+                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let name = obj["name"] as? String {
+                    let safe = sanitizeFolderName(name)
+                    resultName = safe.isEmpty ? nil : safe
+                    return
+                }
+                if status == 403 || status == 429 || status >= 500 {
+                    shouldRetry = true
+                    attemptReason = status == 403 || status == 429
+                        ? "Google Drive API 限速（HTTP \(status)），建議於「進階傳輸參數」設定專屬 Client ID"
+                        : "Google Drive API 暫時異常（HTTP \(status)）"
+                } else {
+                    attemptReason = "Google Drive API 回應 HTTP \(status)"
+                }
+            }.resume()
+
+            _ = sem.wait(timeout: .now() + 12)
+            if let name = resultName {
+                return (name, nil)
             }
-            let safe = sanitizeFolderName(name)
-            resultName = safe.isEmpty ? nil : safe
-        }.resume()
-
-        _ = sem.wait(timeout: .now() + 10)
-        return resultName
+            lastReason = attemptReason
+            if shouldRetry && attempt < 3 {
+                Thread.sleep(forTimeInterval: TimeInterval(attempt))
+            } else {
+                break
+            }
+        }
+        return (nil, lastReason)
     }
 
     nonisolated private static func findExecutable(named name: String) -> String? {

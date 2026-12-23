@@ -1,11 +1,13 @@
-# Google Drive Folder Mirror Tool (Windows) v2.14.0(win) — 需要勇者幫忙測試回報
+# Google Drive Folder Mirror Tool (Windows) v2.14.1(win) — 需要勇者幫忙測試回報
 
-專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.14.0` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
+專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.14.1` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
 
 ## 直接下載（免安裝 `.exe`）
 
-- **[下載 Google-Drive-Folder-Mirror-Tool-v2.14.0(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.0.win.-Windows-x64.exe)**
+- **[下載 Google-Drive-Folder-Mirror-Tool-v2.14.1(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.1%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.1.win.-Windows-x64.exe)**
 - 所有版本列表：[GitHub Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)
+
+> **⚠️ 大量檔案同步注意事項**：若使用 `rclone` 預設共用金鑰，全球同時存取時容易觸發 HTTP 403 `rateLimitExceeded`（查詢資料夾名稱失敗或掃描／傳輸變慢）；強烈建議於「進階傳輸參數」填寫免費的專屬 `Client ID` / `Client Secret`（詳見根目錄 [Readme.md](../Readme.md) 申請教學）。
 
 ## 特色
 
@@ -29,7 +31,7 @@
 - `MainWindow.xaml` / `MainWindow.xaml.cs`：主視窗介面與核心下載/驗證/續傳邏輯
 - `AddRemoteWindow.xaml` / `AddRemoteWindow.xaml.cs`：新增 Google Drive 連線對話框
 - `HistoryWindow.xaml` / `HistoryWindow.xaml.cs`：本機歷史紀錄管理視窗
-- `Models.cs`：資料模型與版本資訊（`v2.14.0(win)`）
+- `Models.cs`：資料模型與版本資訊（`v2.14.1(win)`）
 - `NativeHelpers.cs`：Windows 防休眠、檔案總管、系統通知與路徑管理
 - `RcloneService.cs`：`rclone.exe` 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查
 - `Assets/AppIcon.ico`：多尺寸（16～256px）Windows 應用程式圖示
@@ -58,6 +60,7 @@ dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-c
 
 ## 重要版本紀錄
 
+- **v2.14.1(win)**：同步 macOS `v2.14.1` 修正，針對共用 `client_id` 觸發 API 限速（HTTP 403/429）查詢資料夾名稱失敗問題，加入 3 次退避重試、本機快取備援與明確警示。
 - **v2.14.0(win)**：同步 macOS `v2.14.0` 更新，兩處收合區（「進階傳輸參數」與「執行紀錄」）皆支援點擊整列標題切換、執行紀錄文字框支援雙擊收合／展開，並於掃描清單期間即時顯示已掃描項目數與已耗時。
 - **v2.13.1(win)**：同步 macOS `v2.13.1` 更新，新增「可折疊執行紀錄（預設單行收合＋視窗自動緊貼內容高度）」與「選填共用 Google API 憑證（`oauth_client.json`）」。
 - **v2.11.0(win)**：版本名改為 `v2.11.0(win)`，CI Tag 規則同步改為 `v*(win)`。

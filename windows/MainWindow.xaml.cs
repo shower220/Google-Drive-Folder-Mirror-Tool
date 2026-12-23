@@ -616,11 +616,23 @@ public partial class MainWindow : Window
 
         if (first.ExitCode == 0)
         {
-            var name = await RcloneService.FetchGoogleDriveFolderNameAsync(_rclonePath, remote, fid);
-            SetValidationState(new ValidationResultState(ValidationStatus.Valid, fid, name, ClearTeamDrive: false));
-            AppendLog(name is not null
-                ? $"✅ 資料夾驗證成功：{name}（{fid}）"
-                : $"✅ 資料夾驗證成功：{fid}");
+            var (fetchedName, errorReason) = await RcloneService.FetchGoogleDriveFolderNameAsync(_rclonePath, remote, fid);
+            var resolvedName = ResolveFolderNameWithFallback(fid, fetchedName);
+            SetValidationState(new ValidationResultState(ValidationStatus.Valid, fid, resolvedName, ClearTeamDrive: false));
+            if (fetchedName is not null)
+            {
+                AppendLog($"✅ 資料夾驗證成功：{fetchedName}（{fid}）");
+            }
+            else if (resolvedName is not null)
+            {
+                AppendLog($"✅ 資料夾驗證成功：{resolvedName}（{fid}，使用本機快取名稱）");
+            }
+            else
+            {
+                AppendLog($"✅ 資料夾驗證成功：{fid}");
+                if (!string.IsNullOrWhiteSpace(errorReason))
+                    AppendLog($"⚠️ 無法取得來源資料夾名稱（{errorReason}）");
+            }
             return true;
         }
 
@@ -637,11 +649,23 @@ public partial class MainWindow : Window
 
         if (second.ExitCode == 0)
         {
-            var name = await RcloneService.FetchGoogleDriveFolderNameAsync(_rclonePath, remote, fid);
-            SetValidationState(new ValidationResultState(ValidationStatus.Valid, fid, name, ClearTeamDrive: true));
-            AppendLog(name is not null
-                ? $"✅ 資料夾驗證成功（跨共用雲端硬碟模式）：{name}（{fid}）"
-                : $"✅ 資料夾驗證成功（跨共用雲端硬碟模式）：{fid}");
+            var (fetchedName, errorReason) = await RcloneService.FetchGoogleDriveFolderNameAsync(_rclonePath, remote, fid);
+            var resolvedName = ResolveFolderNameWithFallback(fid, fetchedName);
+            SetValidationState(new ValidationResultState(ValidationStatus.Valid, fid, resolvedName, ClearTeamDrive: true));
+            if (fetchedName is not null)
+            {
+                AppendLog($"✅ 資料夾驗證成功（跨共用雲端硬碟模式）：{fetchedName}（{fid}）");
+            }
+            else if (resolvedName is not null)
+            {
+                AppendLog($"✅ 資料夾驗證成功（跨共用雲端硬碟模式）：{resolvedName}（{fid}，使用本機快取名稱）");
+            }
+            else
+            {
+                AppendLog($"✅ 資料夾驗證成功（跨共用雲端硬碟模式）：{fid}");
+                if (!string.IsNullOrWhiteSpace(errorReason))
+                    AppendLog($"⚠️ 無法取得來源資料夾名稱（{errorReason}）");
+            }
             return true;
         }
 
@@ -685,6 +709,10 @@ public partial class MainWindow : Window
                 AppendLog($"❌ 無法建立本機目標資料夾：{destinationPath}（{ex.Message}）");
                 return;
             }
+        }
+        else if (!dryRun && safeFolderName is null)
+        {
+            AppendLog($"⚠️ 未取得來源資料夾名稱，將直接寫入本機路徑：{destinationPath}");
         }
 
         int transfers = ParsePositiveInt(TransfersTextBox.Text, 6);
@@ -1209,6 +1237,21 @@ public partial class MainWindow : Window
     {
         ToggleLogExpanded();
         e.Handled = true;
+    }
+
+    private string? ResolveFolderNameWithFallback(string folderId, string? fetched)
+    {
+        if (!string.IsNullOrWhiteSpace(fetched)) return fetched;
+        if (_pendingJob is not null &&
+            string.Equals(_pendingJob.FolderId, folderId, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(_pendingJob.FolderName))
+        {
+            return _pendingJob.FolderName;
+        }
+        var cached = _historyItems.FirstOrDefault(h =>
+            string.Equals(h.FolderId, folderId, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(h.FolderName));
+        return cached?.FolderName;
     }
 
     private static int ParsePositiveInt(string? raw, int fallback) =>
