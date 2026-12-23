@@ -35,7 +35,7 @@
                         Margin="10,0,0,0"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="VersionBadgeText"
-                               Text="v2.13.1(win)"
+                               Text="v2.14.0(win)"
                                Foreground="#FFFFFF"
                                FontSize="12"
                                FontWeight="SemiBold" />
@@ -238,12 +238,32 @@
                             Click="OpenLocalFolderButton_Click" />
                 </Grid>
 
-                <!-- 進階選項折疊區 -->
-                <Expander Header="進階傳輸參數與自動驗證"
-                          Margin="0,12,0,0"
-                          FontSize="12.5"
-                          Foreground="{StaticResource TextSecondaryBrush}">
-                    <Border Background="#F8FAFC"
+                <!-- 進階選項折疊區（整列標題皆可點擊） -->
+                <StackPanel Margin="0,12,0,0">
+                    <Button x:Name="ToggleAdvancedButton"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Padding="2,4"
+                            Click="ToggleAdvancedButton_Click"
+                            ToolTip="點擊展開或收合進階傳輸參數">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="ToggleAdvancedChevronText"
+                                       Text="▸"
+                                       FontSize="12.5"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,0,6,0" />
+                            <TextBlock Text="進階傳輸參數與自動驗證"
+                                       FontSize="12.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Border x:Name="AdvancedPanelBorder"
+                            Visibility="Collapsed"
+                            Background="#F8FAFC"
                             BorderBrush="#E2E8F0"
                             BorderThickness="1"
                             CornerRadius="8"
@@ -343,7 +363,7 @@
                             </DockPanel>
                         </StackPanel>
                     </Border>
-                </Expander>
+                </StackPanel>
 
                 <!-- 操作按鈕列 -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
@@ -408,7 +428,7 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="檔案進度" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock x:Name="StatFilesLabel" Text="檔案進度" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
                         <TextBlock x:Name="StatFilesText" Text="0 / 0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
@@ -472,11 +492,14 @@
         </Grid>
 
         <Grid Grid.Row="5">
-            <!-- 收合狀態：單行顯示最新訊息 -->
+            <!-- 收合狀態：單行顯示最新訊息（雙擊可展開） -->
             <Border x:Name="CollapsedLogBorder"
                     Background="{StaticResource LogBgBrush}"
                     CornerRadius="8"
-                    Padding="12,8">
+                    Padding="12,8"
+                    Cursor="Hand"
+                    ToolTip="雙擊可展開完整執行紀錄"
+                    MouseLeftButtonDown="CollapsedLogBorder_MouseLeftButtonDown">
                 <TextBlock x:Name="CollapsedLogText"
                            Foreground="{StaticResource LogTextBrush}"
                            FontFamily="Consolas, Cascadia Mono, Courier New"
@@ -485,13 +508,14 @@
                            Text="尚未有執行紀錄" />
             </Border>
 
-            <!-- 展開狀態：固定高度多行紀錄 -->
+            <!-- 展開狀態：固定高度多行紀錄（雙擊可收合） -->
             <Border x:Name="ExpandedLogBorder"
                     Visibility="Collapsed"
                     Background="{StaticResource LogBgBrush}"
                     CornerRadius="10"
                     Padding="10"
-                    Height="220">
+                    Height="220"
+                    ToolTip="雙擊可收合執行紀錄">
                 <TextBox x:Name="LogTextBox"
                          Background="Transparent"
                          Foreground="{StaticResource LogTextBrush}"
@@ -501,7 +525,8 @@
                          IsReadOnly="True"
                          TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto"
-                         HorizontalScrollBarVisibility="Disabled" />
+                         HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="LogTextBox_MouseDoubleClick" />
             </Border>
         </Grid>
     </Grid>

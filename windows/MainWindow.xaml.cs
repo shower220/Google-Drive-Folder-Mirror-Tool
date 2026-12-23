@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _installCts;
     private bool _suppressRemoteChange;
     private bool _isLogExpanded;
+    private bool _isAdvancedExpanded;
     private string _sharedClientId = string.Empty;
     private string _sharedClientSecret = string.Empty;
 
@@ -937,6 +938,8 @@ public partial class MainWindow : Window
                 double totalBytes = stats.TryGetProperty("totalBytes", out var tbEl) ? tbEl.GetDouble() : 0;
                 int transfers = stats.TryGetProperty("transfers", out var tEl) ? tEl.GetInt32() : 0;
                 int totalTransfers = stats.TryGetProperty("totalTransfers", out var ttEl) ? ttEl.GetInt32() : 0;
+                int listed = stats.TryGetProperty("listed", out var lEl) && lEl.ValueKind == JsonValueKind.Number ? lEl.GetInt32() : 0;
+                double elapsedSec = stats.TryGetProperty("elapsedTime", out var elEl) && elEl.ValueKind == JsonValueKind.Number ? elEl.GetDouble() : 0;
                 double speed = stats.TryGetProperty("speed", out var sEl) ? sEl.GetDouble() : 0;
                 double? eta = stats.TryGetProperty("eta", out var eEl) && eEl.ValueKind == JsonValueKind.Number
                     ? eEl.GetDouble()
@@ -948,7 +951,21 @@ public partial class MainWindow : Window
                 _transferredFilesCount = transfers;
                 _totalFilesCount = totalTransfers;
 
-                StatFilesText.Text = $"{transfers} / {totalTransfers}";
+                if (totalBytes > 0 || totalTransfers > 0)
+                {
+                    StatFilesLabel.Text = "檔案進度";
+                    StatFilesText.Text = $"{transfers} / {totalTransfers}";
+                }
+                else if (listed > 0)
+                {
+                    StatFilesLabel.Text = "已掃描";
+                    StatFilesText.Text = $"{listed} 個項目";
+                }
+                else
+                {
+                    StatFilesLabel.Text = "檔案進度";
+                    StatFilesText.Text = $"{transfers} / {totalTransfers}";
+                }
                 StatBytesText.Text = $"{_transferredBytesText} / {_totalBytesText}";
                 StatSpeedText.Text = speed > 0 ? $"{RcloneService.FormatBytes(speed)}/s" : "—";
                 StatEtaText.Text = eta.HasValue ? RcloneService.FormatDuration(eta.Value) : "—";
@@ -973,6 +990,14 @@ public partial class MainWindow : Window
                         );
                     }
                     UpdatePendingProgressIfNeeded();
+                }
+                else if (MainProgressBar.IsIndeterminate && (listed > 0 || elapsedSec > 0))
+                {
+                    var elapsedText = RcloneService.FormatDuration(elapsedSec);
+                    var detail = listed > 0
+                        ? $"已掃描 {listed} 個項目（已耗時 {elapsedText}），掃描完成後會自動開始傳輸。"
+                        : $"正在讀取雲端資料夾結構…（已耗時 {elapsedText}）";
+                    SetBanner(StatusHeadlineText.Text, detail, BannerTone.Info);
                 }
                 return true;
             }
@@ -1150,7 +1175,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ToggleLogButton_Click(object sender, RoutedEventArgs e)
+    private void ToggleAdvancedButton_Click(object sender, RoutedEventArgs e)
+    {
+        _isAdvancedExpanded = !_isAdvancedExpanded;
+        ToggleAdvancedChevronText.Text = _isAdvancedExpanded ? "▾" : "▸";
+        AdvancedPanelBorder.Visibility = _isAdvancedExpanded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ToggleLogExpanded()
     {
         _isLogExpanded = !_isLogExpanded;
         ToggleLogChevronText.Text = _isLogExpanded ? "▾" : "▸";
@@ -1160,6 +1192,23 @@ public partial class MainWindow : Window
         {
             LogTextBox.ScrollToEnd();
         }
+    }
+
+    private void ToggleLogButton_Click(object sender, RoutedEventArgs e) => ToggleLogExpanded();
+
+    private void CollapsedLogBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            ToggleLogExpanded();
+            e.Handled = true;
+        }
+    }
+
+    private void LogTextBox_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        ToggleLogExpanded();
+        e.Handled = true;
     }
 
     private static int ParsePositiveInt(string? raw, int fallback) =>
