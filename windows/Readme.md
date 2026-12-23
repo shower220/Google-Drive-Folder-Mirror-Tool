@@ -2,6 +2,11 @@
 
 專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.13.1` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
 
+## 直接下載（免安裝 `.exe`）
+
+- **[下載 Google-Drive-Folder-Mirror-Tool-v2.13.1(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.13.1%28win%29/Google-Drive-Folder-Mirror-Tool-v2.13.1%28win%29-Windows-x64.exe)**
+- 所有版本列表：[GitHub Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)
+
 ## 特色
 
 - **免安裝單一 `.exe`**：透過 GitHub Actions (`windows-latest`) 自動編譯打包為 Self-Contained 單一執行檔，使用者電腦不需預裝 .NET Runtime。

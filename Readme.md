@@ -2,7 +2,7 @@
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
-> **Windows 版專區（需要勇者幫忙測試回報）**：請前往 [`windows/`](windows/) 查看 C# (.NET 8) + WPF 原生視窗版（`v2.13.1(win)`），支援免安裝單一 `.exe` 並由 GitHub Actions 自動打包發佈至 Releases（版本與 macOS 同步，尾端加 `(win)`，Tag：`v*(win)`）。
+> **Windows 版專區（需要勇者幫忙測試回報）**：請前往 [`windows/`](windows/) 查看 C# (.NET 8) + WPF 原生視窗版（`v2.13.1(win)`），或直接下載 **[Google-Drive-Folder-Mirror-Tool-v2.13.1(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.13.1%28win%29/Google-Drive-Folder-Mirror-Tool-v2.13.1%28win%29-Windows-x64.exe)**（免安裝單一執行檔；[查看所有 Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)）。
 
 ## 畫面預覽
 
