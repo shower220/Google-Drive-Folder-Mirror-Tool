@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.11.1
+// 版本: v2.11.2
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.11.1"
+    static let version = "v2.11.2"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -1328,10 +1328,7 @@ struct ContentView: View {
             let targetContentHeight = contentView.fittingSize.height
             let frameRect = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: window.frame.width, height: targetContentHeight))
             var newFrame = window.frame
-            let deltaH = frameRect.height - newFrame.height
-            guard abs(deltaH) > 1 else { return }
-            // 保持視窗頂端（左上角）不動，只縮放底邊
-            newFrame.origin.y -= deltaH
+            guard abs(frameRect.height - newFrame.height) > 1 else { return }
             newFrame.size.height = frameRect.height
             window.setFrame(newFrame, display: true, animate: animated)
         }
