@@ -11,6 +11,13 @@
 
 > 查看所有版本與更新紀錄：[GitHub Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)
 
+> [!IMPORTANT]
+> **強烈建議使用前先申請「專屬 Google Drive `client_id`」（免費、免綁信用卡）**
+>
+> `rclone` 預設的共用 `client_id` 與全球所有使用者共享額度，**現在就極容易觸發 HTTP 403 `rateLimitExceeded` 限速**（可能導致查詢資料夾名稱失敗、大量檔案掃描變慢、下載速度劇烈波動與頻繁重試），且自 **2027 年 4 月 1 日**起將進一步大幅限速。
+>
+> **只需設定一次，所有 Google 帳號皆可共用同一組憑證。** 建議在同步大量檔案前先花 3 分鐘完成設定：👉 [點此查看「如何申請專屬 Google Drive `client_id`」完整步驟](#如何申請專屬-google-drive-client_id強烈建議特別是有大量檔案要同步時)
+
 ## 畫面預覽
 
 ![Google Drive Folder Mirror Tool 介面預覽](assets/screenshot.png)

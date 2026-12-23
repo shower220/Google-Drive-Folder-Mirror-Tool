@@ -97,6 +97,12 @@
     </table>
     <p style="font-size: 0.92em; color: var(--muted);">查看所有版本與更新紀錄：<a href="https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases">GitHub Releases</a></p>
 
+    <div style="padding: 14px 18px; border-left: 4px solid #dc2626; background: var(--code-bg); border-radius: 6px; margin: 16px 0;">
+      <strong>🚨 強烈建議使用前先申請「專屬 Google Drive <code>client_id</code>」（免費、免綁信用卡）</strong>
+      <p style="margin: 8px 0 6px;"><code>rclone</code> 預設的共用 <code>client_id</code> 與全球所有使用者共享額度，<strong>現在就極容易觸發 HTTP 403 <code>rateLimitExceeded</code> 限速</strong>（可能導致查詢資料夾名稱失敗、大量檔案掃描變慢、下載速度劇烈波動與頻繁重試），且自 <strong>2027 年 4 月 1 日</strong>起將進一步大幅限速。</p>
+      <p style="margin: 0;"><strong>只需設定一次，所有 Google 帳號皆可共用同一組憑證。</strong> 建議在同步大量檔案前先花 3 分鐘完成設定：👉 <a href="#own-client-id"><strong>點此查看「如何申請專屬 Google Drive <code>client_id</code>」完整步驟</strong></a></p>
+    </div>
+
     <h2>畫面預覽</h2>
     <p><img src="assets/screenshot.png" alt="Google Drive Folder Mirror Tool 介面預覽" style="max-width: 100%; border-radius: 10px; border: 1px solid var(--border);" /></p>
 
@@ -143,7 +149,7 @@
       <li>可先按 <strong>「驗證並測試」</strong> 確認無誤，再按 <strong>「開始下載」</strong>。</li>
     </ol>
 
-    <h2>如何申請專屬 Google Drive <code>client_id</code>（強烈建議，特別是有大量檔案要同步時）</h2>
+    <h2 id="own-client-id">如何申請專屬 Google Drive <code>client_id</code>（強烈建議，特別是有大量檔案要同步時）</h2>
     <div style="padding: 12px 16px; border-left: 4px solid #d97706; background: var(--code-bg); border-radius: 6px; margin: 12px 0;">
       <strong>⚠️ 大量檔案同步注意事項</strong>：預設情況下 <code>rclone</code> 使用的是官方共用 <code>client_id</code>。當全球同時使用者眾多時，<strong>現在就容易觸發 Google Drive API 每分鐘請求上限（HTTP 403 <code>rateLimitExceeded</code>）</strong>，可能導致：
       <ul style="margin: 8px 0 0;">
