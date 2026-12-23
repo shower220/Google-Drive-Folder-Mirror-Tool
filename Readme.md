@@ -4,7 +4,7 @@
 
 ## 畫面預覽
 
-![Google Drive Folder Mirror Tool 介面預覽](assets/screenshot.jpg)
+![Google Drive Folder Mirror Tool 介面預覽](assets/screenshot.png)
 
 ## 特色
 
