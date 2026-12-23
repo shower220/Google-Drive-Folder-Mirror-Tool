@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.13.0
+// 版本: v2.13.1
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.13.0"
+    static let version = "v2.13.1"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -1348,6 +1348,7 @@ struct ContentView: View {
     @State private var showAdvanced = false
     @State private var showClientIDHelp = false
     @State private var isLogExpanded = false
+    @State private var measuredContentHeight: CGFloat = 0
     private let collapsedLogHeight: CGFloat = 36
     private let expandedLogHeight: CGFloat = 190
 
@@ -1361,9 +1362,23 @@ struct ContentView: View {
             logSection
         }
         .padding(22)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        measuredContentHeight = geo.size.height
+                        snapWindowBottomToContent(height: geo.size.height)
+                    }
+                    .onChange(of: geo.size.height) { newHeight in
+                        measuredContentHeight = newHeight
+                        snapWindowBottomToContent(height: newHeight)
+                    }
+            }
+        )
         .font(.system(size: 15))
         .controlSize(.large)
-        .frame(minWidth: 880, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(minWidth: 880)
+        .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $vm.showAddRemoteSheet) {
             AddRemoteSheet(vm: vm)
         }
@@ -1816,20 +1831,24 @@ struct ContentView: View {
         }
     }
 
-    private func toggleLogExpanded() {
-        let nextExpanded = !isLogExpanded
-        let delta = expandedLogHeight - collapsedLogHeight
-        isLogExpanded = nextExpanded
-
-        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else {
-            return
+    private func snapWindowBottomToContent(height: CGFloat) {
+        guard height > 100 else { return }
+        DispatchQueue.main.async {
+            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else {
+                return
+            }
+            var frame = window.frame
+            let targetFrame = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: frame.width, height: height))
+            guard abs(targetFrame.height - frame.height) > 1 else { return }
+            let topEdge = frame.maxY
+            frame.size.height = targetFrame.height
+            frame.origin.y = topEdge - targetFrame.height
+            window.setFrame(frame, display: true, animate: false)
         }
-        var frame = window.frame
-        let topEdge = frame.maxY
-        let newHeight = max(360, frame.height + (nextExpanded ? delta : -delta))
-        frame.size.height = newHeight
-        frame.origin.y = topEdge - newHeight
-        window.setFrame(frame, display: true, animate: false)
+    }
+
+    private func toggleLogExpanded() {
+        isLogExpanded.toggle()
     }
 
     private var logSection: some View {
