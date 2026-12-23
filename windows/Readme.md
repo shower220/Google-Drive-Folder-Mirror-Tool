@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Windows) v2.13.1(win)
+# Google Drive Folder Mirror Tool (Windows) v2.13.1(win) — 需要勇者幫忙測試回報
 
 專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.13.1` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
 
