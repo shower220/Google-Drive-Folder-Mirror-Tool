@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Windows) v1.0.0
+# Google Drive Folder Mirror Tool (Windows) v2.11.0w
 
 專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.10.0` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
 
@@ -22,7 +22,7 @@
 - `MainWindow.xaml` / `MainWindow.xaml.cs`：主視窗介面與核心下載/驗證/續傳邏輯
 - `AddRemoteWindow.xaml` / `AddRemoteWindow.xaml.cs`：新增 Google Drive 連線對話框
 - `HistoryWindow.xaml` / `HistoryWindow.xaml.cs`：本機歷史紀錄管理視窗
-- `Models.cs`：資料模型與版本資訊（`v1.0.0`）
+- `Models.cs`：資料模型與版本資訊（`v2.11.0w`）
 - `NativeHelpers.cs`：Windows 防休眠、檔案總管、系統通知與路徑管理
 - `RcloneService.cs`：`rclone.exe` 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查
 - `Assets/AppIcon.ico`：多尺寸（16～256px）Windows 應用程式圖示
@@ -33,13 +33,13 @@
 
 本專案已整合於主 repo 的 `windows/` 專區，並由根目錄 `.github/workflows/build-windows.yml` 自動打包：
 
-1. 當 `windows/` 目錄有更新推送至 `main`，或推送 `win-v*` Tag 時，GitHub Actions 會自動在 `windows-latest` 上編譯單一 `.exe`：
+1. 當 `windows/` 目錄有更新推送至 `main`，或推送 `v*w` Tag 時，GitHub Actions 會自動在 `windows-latest` 上編譯單一 `.exe`：
    ```bash
-   git tag win-v1.0.0
-   git push origin win-v1.0.0
+   git tag v2.11.0w
+   git push origin v2.11.0w
    ```
-2. GitHub Actions 會自動產出 **`Google-Drive-Folder-Mirror-Tool-v1.0.0-Windows-x64.exe`**（推送 `win-v*` Tag 時會自動發佈到 GitHub Releases 供直接下載）。
-3. 啟動更新檢查僅會比對 **`win-v*`** 開頭的 Tags，不會與 macOS 版的 `v*` Tags 衝突。
+2. GitHub Actions 會自動產出 **`Google-Drive-Folder-Mirror-Tool-v2.11.0w-Windows-x64.exe`**（推送 `v*w` Tag 時會自動發佈到 GitHub Releases 供直接下載）。
+3. 啟動更新檢查僅會比對 **`v*w`** 結尾的 Tags，不會與 macOS 版的 `v*` Tags 衝突。
 
 ### 在 Windows 本機自行編譯
 
@@ -51,7 +51,8 @@ dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-c
 
 ## 重要版本紀錄
 
-- **v1.0.0**：Windows 原生 WPF 版初版發布，完整對齊 macOS Universal `v2.10.0` 功能（自動下載安裝 `rclone.exe`、多帳號管理、自動建立來源資料夾名稱、防休眠、未完成任務續傳、即時進度解析、自動漏檔驗證與 GitHub 更新提示）。
+- **v2.11.0w**：版本號與 macOS 版同步並加上 `w` 後綴，CI Tag 規則同步改為 `v*w`。
+- **v1.0.0w（原 win-v1.0.0）**：Windows 原生 WPF 版初版發布（自動下載安裝 `rclone.exe`、多帳號管理、自動建立來源資料夾名稱、防休眠、未完成任務續傳、即時進度解析、自動漏檔驗證與 GitHub 更新提示）。
 
 ## 授權（License）
 

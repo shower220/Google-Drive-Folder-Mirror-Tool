@@ -289,9 +289,9 @@ public static partial class RcloneService
                 var rawName = nameEl.GetString();
                 if (string.IsNullOrWhiteSpace(rawName)) continue;
 
-                // 同一個 repo 內共存 macOS (vX.Y.Z) 與 Windows (win-vX.Y.Z) 的 Tags，僅比對 Windows 專區 Tag
-                if (!rawName.StartsWith(AppInfo.TagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
-                var verPart = rawName[AppInfo.TagPrefix.Length..];
+                // 同一個 repo 內共存 macOS (vX.Y.Z) 與 Windows (vX.Y.Zw) 的 Tags，僅比對尾端為 w 的 Windows Tag
+                if (!rawName.EndsWith(AppInfo.TagSuffix, StringComparison.OrdinalIgnoreCase)) continue;
+                var verPart = rawName[..^AppInfo.TagSuffix.Length];
                 if (ParseSemVer(verPart) is null) continue;
 
                 if (bestTag is null || IsVersionNewer(verPart, bestTag))
@@ -300,8 +300,12 @@ public static partial class RcloneService
                 }
             }
 
-            if (bestTag is not null && IsVersionNewer(bestTag, AppInfo.Version))
-                return bestTag;
+            var currentNumeric = AppInfo.Version.EndsWith(AppInfo.TagSuffix, StringComparison.OrdinalIgnoreCase)
+                ? AppInfo.Version[..^AppInfo.TagSuffix.Length]
+                : AppInfo.Version;
+
+            if (bestTag is not null && IsVersionNewer(bestTag, currentNumeric))
+                return $"{bestTag}{AppInfo.TagSuffix}";
 
             return null;
         }

@@ -5,7 +5,7 @@ namespace GoogleDriveFolderMirrorTool;
 
 // ============================================================
 // Google Drive Folder Mirror Tool (Windows 原生 WPF 版)
-// 版本: v1.0.0（功能對齊 macOS Universal v2.10.0）
+// 版本: v2.11.0w（與 macOS Universal 同步）
 // ============================================================
 
 public partial class App : System.Windows.Application
