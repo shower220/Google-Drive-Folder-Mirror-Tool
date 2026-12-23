@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Google Drive Folder Mirror Tool (Windows) v2.11.0w</title>
+  <title>Google Drive Folder Mirror Tool (Windows) v2.11.0(win)</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -68,7 +68,7 @@
 </head>
 <body>
   <main>
-    <h1>Google Drive Folder Mirror Tool (Windows) <span class="badge">v2.11.0w</span></h1>
+    <h1>Google Drive Folder Mirror Tool (Windows) <span class="badge">v2.11.0(win)</span></h1>
     <p>專為 Windows 10/11 打造的 <strong>C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具</strong>，完整對齊 macOS Universal <code>v2.10.0</code> 所有核心功能，支援免安裝單一 <code>.exe</code> 執行檔。</p>
 
     <h2>特色</h2>
@@ -92,7 +92,7 @@
       <li><code>MainWindow.xaml</code> / <code>MainWindow.xaml.cs</code>：主視窗介面與核心下載/驗證/續傳邏輯</li>
       <li><code>AddRemoteWindow.xaml</code> / <code>AddRemoteWindow.xaml.cs</code>：新增 Google Drive 連線對話框</li>
       <li><code>HistoryWindow.xaml</code> / <code>HistoryWindow.xaml.cs</code>：本機歷史紀錄管理視窗</li>
-      <li><code>Models.cs</code>：資料模型與版本資訊（<code>v2.11.0w</code>）</li>
+      <li><code>Models.cs</code>：資料模型與版本資訊（<code>v2.11.0(win)</code>）</li>
       <li><code>NativeHelpers.cs</code>：Windows 防休眠、檔案總管、系統通知與路徑管理</li>
       <li><code>RcloneService.cs</code>：<code>rclone.exe</code> 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查</li>
       <li><code>Assets/AppIcon.ico</code>：多尺寸（16～256px）Windows 應用程式圖示</li>
@@ -103,12 +103,12 @@
     <h2>如何自動打包成 <code>.exe</code></h2>
     <p>本專案已整合於主 repo 的 <code>windows/</code> 專區，並由根目錄 <code>.github/workflows/build-windows.yml</code> 自動打包：</p>
     <ol>
-      <li>當 <code>windows/</code> 目錄有更新推送至 <code>main</code>，或推送 <code>v*w</code> Tag 時，GitHub Actions 會自動在 <code>windows-latest</code> 上編譯單一 <code>.exe</code>：
-        <pre><code>git tag v2.11.0w
-git push origin v2.11.0w</code></pre>
+      <li>當 <code>windows/</code> 目錄有更新推送至 <code>main</code>，或推送 <code>v*(win)</code> Tag 時，GitHub Actions 會自動在 <code>windows-latest</code> 上編譯單一 <code>.exe</code>：
+        <pre><code>git tag "v2.11.0(win)"
+git push origin "v2.11.0(win)"</code></pre>
       </li>
-      <li>GitHub Actions 會自動產出 <strong><code>Google-Drive-Folder-Mirror-Tool-v2.11.0w-Windows-x64.exe</code></strong>（推送 <code>v*w</code> Tag 時會自動發佈到 GitHub Releases 供直接下載）。</li>
-      <li>啟動更新檢查僅會比對 <strong><code>v*w</code></strong> 結尾的 Tags，不會與 macOS 版的 <code>v*</code> Tags 衝突。</li>
+      <li>GitHub Actions 會自動產出 <strong><code>Google-Drive-Folder-Mirror-Tool-v2.11.0(win)-Windows-x64.exe</code></strong>（推送 <code>v*(win)</code> Tag 時會自動發佈到 GitHub Releases 供直接下載）。</li>
+      <li>啟動更新檢查僅會比對 <strong><code>v*(win)</code></strong> 結尾的 Tags，不會與 macOS 版的 <code>v*</code> Tags 衝突。</li>
     </ol>
 
     <h3>在 Windows 本機自行編譯</h3>
@@ -117,6 +117,7 @@ dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-c
 
     <h2>重要版本紀錄</h2>
     <ul>
+      <li><strong>v2.11.0(win)</strong>：版本名改為 <code>v2.11.0(win)</code>，CI Tag 規則同步改為 <code>v*(win)</code>。</li>
       <li><strong>v2.11.0w</strong>：版本號與 macOS 版同步並加上 <code>w</code> 後綴，CI Tag 規則同步改為 <code>v*w</code>。</li>
       <li><strong>v1.0.0w（原 win-v1.0.0）</strong>：Windows 原生 WPF 版初版發布（自動下載安裝 <code>rclone.exe</code>、多帳號管理、自動建立來源資料夾名稱、防休眠、未完成任務續傳、即時進度解析、自動漏檔驗證與 GitHub 更新提示）。</li>
     </ul>

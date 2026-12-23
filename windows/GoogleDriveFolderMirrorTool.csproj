@@ -15,7 +15,7 @@
     <Version>2.11.0</Version>
     <AssemblyVersion>2.11.0.0</AssemblyVersion>
     <FileVersion>2.11.0.0</FileVersion>
-    <InformationalVersion>v2.11.0w</InformationalVersion>
+    <InformationalVersion>v2.11.0(win)</InformationalVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

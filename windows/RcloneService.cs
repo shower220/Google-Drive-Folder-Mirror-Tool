@@ -289,7 +289,7 @@ public static partial class RcloneService
                 var rawName = nameEl.GetString();
                 if (string.IsNullOrWhiteSpace(rawName)) continue;
 
-                // 同一個 repo 內共存 macOS (vX.Y.Z) 與 Windows (vX.Y.Zw) 的 Tags，僅比對尾端為 w 的 Windows Tag
+                // 同一個 repo 內共存 macOS (vX.Y.Z) 與 Windows (vX.Y.Z(win)) 的 Tags，僅比對尾端為 (win) 的 Windows Tag
                 if (!rawName.EndsWith(AppInfo.TagSuffix, StringComparison.OrdinalIgnoreCase)) continue;
                 var verPart = rawName[..^AppInfo.TagSuffix.Length];
                 if (ParseSemVer(verPart) is null) continue;
