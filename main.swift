@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.10.0
+// 版本: v2.11.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.10.0"
+    static let version = "v2.11.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -1259,6 +1259,7 @@ final class AppViewModel: ObservableObject {
 struct ContentView: View {
     @StateObject private var vm = AppViewModel()
     @State private var showAdvanced = false
+    @State private var isLogExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1272,7 +1273,7 @@ struct ContentView: View {
         .padding(22)
         .font(.system(size: 15))
         .controlSize(.large)
-        .frame(minWidth: 880, minHeight: 720)
+        .frame(minWidth: 880, minHeight: isLogExpanded ? 720 : 560)
         .sheet(isPresented: $vm.showAddRemoteSheet) {
             AddRemoteSheet(vm: vm)
         }
@@ -1650,9 +1651,23 @@ struct ContentView: View {
     private var logSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("執行紀錄")
-                    .font(.system(size: 14, weight: .semibold))
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        isLogExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: isLogExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("執行紀錄")
+                            .font(.system(size: 14, weight: .semibold))
+                    }
                     .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(isLogExpanded ? "收合執行紀錄（只顯示最新一行）" : "展開完整執行紀錄")
+
                 Spacer()
                 if vm.activeLogFileURL != nil {
                     Button("打開完整 Log 檔") {
@@ -1668,30 +1683,49 @@ struct ContentView: View {
                 .controlSize(.regular)
             }
 
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 3) {
-                        ForEach(Array(vm.logLines.enumerated()), id: \.offset) { idx, line in
-                            Text(line)
-                                .font(.system(size: 13.5, design: .monospaced))
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(idx)
+            if isLogExpanded {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 3) {
+                            ForEach(Array(vm.logLines.enumerated()), id: \.offset) { idx, line in
+                                Text(line)
+                                    .font(.system(size: 13.5, design: .monospaced))
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .id(idx)
+                            }
+                        }
+                        .padding(10)
+                    }
+                    .frame(minHeight: 160)
+                    .background(Color(nsColor: .textBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.primary.opacity(0.1), lineWidth: 1)
+                    )
+                    .onChange(of: vm.logLines.count) { count in
+                        if count > 0 {
+                            proxy.scrollTo(count - 1, anchor: .bottom)
                         }
                     }
-                    .padding(10)
                 }
-                .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-                )
-                .onChange(of: vm.logLines.count) { count in
-                    if count > 0 {
-                        proxy.scrollTo(count - 1, anchor: .bottom)
-                    }
-                }
+            } else {
+                Text(vm.logLines.last ?? "尚未有執行紀錄")
+                    .font(.system(size: 13.5, design: .monospaced))
+                    .foregroundStyle(vm.logLines.isEmpty ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(nsColor: .textBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.primary.opacity(0.1), lineWidth: 1)
+                    )
             }
         }
     }
