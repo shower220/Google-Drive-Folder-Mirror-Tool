@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.11.2
+// 版本: v2.11.4
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.11.2"
+    static let version = "v2.11.4"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -1260,6 +1260,8 @@ struct ContentView: View {
     @StateObject private var vm = AppViewModel()
     @State private var showAdvanced = false
     @State private var isLogExpanded = false
+    private let collapsedLogHeight: CGFloat = 36
+    private let expandedLogHeight: CGFloat = 190
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1273,17 +1275,7 @@ struct ContentView: View {
         .padding(22)
         .font(.system(size: 15))
         .controlSize(.large)
-        .frame(minWidth: 880)
-        .fixedSize(horizontal: false, vertical: true)
-        .onChange(of: isLogExpanded) { _ in
-            fitWindowToContent(animated: true)
-        }
-        .onChange(of: showAdvanced) { _ in
-            fitWindowToContent(animated: true)
-        }
-        .onAppear {
-            fitWindowToContent(animated: false)
-        }
+        .frame(minWidth: 880, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(isPresented: $vm.showAddRemoteSheet) {
             AddRemoteSheet(vm: vm)
         }
@@ -1317,20 +1309,6 @@ struct ContentView: View {
                 要立即繼續下載未完成的檔案嗎？
                 """)
             }
-        }
-    }
-
-    private func fitWindowToContent(animated: Bool) {
-        DispatchQueue.main.async {
-            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
-                  let contentView = window.contentView else { return }
-            contentView.layoutSubtreeIfNeeded()
-            let targetContentHeight = contentView.fittingSize.height
-            let frameRect = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: window.frame.width, height: targetContentHeight))
-            var newFrame = window.frame
-            guard abs(frameRect.height - newFrame.height) > 1 else { return }
-            newFrame.size.height = frameRect.height
-            window.setFrame(newFrame, display: true, animate: animated)
         }
     }
 
@@ -1672,13 +1650,27 @@ struct ContentView: View {
         }
     }
 
+    private func toggleLogExpanded() {
+        let nextExpanded = !isLogExpanded
+        let delta = expandedLogHeight - collapsedLogHeight
+        isLogExpanded = nextExpanded
+
+        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else {
+            return
+        }
+        var frame = window.frame
+        let topEdge = frame.maxY
+        let newHeight = max(360, frame.height + (nextExpanded ? delta : -delta))
+        frame.size.height = newHeight
+        frame.origin.y = topEdge - newHeight
+        window.setFrame(frame, display: true, animate: false)
+    }
+
     private var logSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        isLogExpanded.toggle()
-                    }
+                    toggleLogExpanded()
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: isLogExpanded ? "chevron.down" : "chevron.right")
@@ -1721,7 +1713,7 @@ struct ContentView: View {
                         }
                         .padding(10)
                     }
-                    .frame(height: 190)
+                    .frame(height: expandedLogHeight)
                     .background(Color(nsColor: .textBackgroundColor))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(
@@ -1742,8 +1734,7 @@ struct ContentView: View {
                     .truncationMode(.tail)
                     .textSelection(.enabled)
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: collapsedLogHeight, maxHeight: collapsedLogHeight, alignment: .leading)
                     .background(Color(nsColor: .textBackgroundColor))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(
