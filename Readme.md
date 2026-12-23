@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Universal) v2.13.1
+# Google Drive Folder Mirror Tool (Universal) v2.14.0
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
@@ -26,16 +26,16 @@
 
 ## 檔案清單
 
-- `main.swift`：SwiftUI 應用程式原始碼（`v2.13.1`）
+- `main.swift`：SwiftUI 應用程式原始碼（`v2.14.0`）
 - `AppIcon.icns`：已去背圓角的極簡雙資料夾 macOS App 圖示
 - `build.sh`：免開 Xcode 的一鍵編譯腳本（`swiftc` + `lipo`，產出 Apple Silicon + Intel Universal Binary）
-- `Google-Drive-Folder-Mirror-Tool-v2.13.1-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
+- `Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
 - `Readme.md` / `Readme.html`：說明文件
 
 ## 使用方式
 
 ### 方法一：直接下載現成 App（推薦）
-1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.13.1-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.14.0-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
 2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
    ```bash
    xattr -cr "Google Drive Folder Mirror Tool.app"
@@ -72,6 +72,7 @@
 
 ## 重要版本紀錄
 
+- **v2.14.0**：兩處收合區皆支援點擊標題切換；執行紀錄內容框支援雙擊展開／收合；掃描清單期間即時顯示已掃描項目數與耗時。
 - **v2.13.0**：於「進階傳輸參數」新增選填的本機共用 Google API 憑證（`Client ID` / `Client Secret`＋說明視窗），設定一次即可套用於所有新連線，並補齊新版 Google Auth Platform 申請教學。
 - **v2.11.4**：執行紀錄標題旁新增收合箭頭，預設僅顯示最新一行；展開／收合時固定視窗上緣與上方內容，僅伸縮下方訊息框與視窗下緣。
 - **v2.10.0**：下載時自動查詢並建立 Google Drive 來源資料夾同名子目錄，再複製所有內容（不重複巢狀，歷史紀錄同步顯示資料夾名稱）。

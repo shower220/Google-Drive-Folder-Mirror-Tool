@@ -2,12 +2,12 @@
 # ============================================================
 # 編譯 SwiftUI 原生 macOS Universal App (Apple Silicon + Intel)
 # 免開 Xcode，自動透過 lipo 合併 arm64 與 x86_64
-# 版本: v2.13.1
+# 版本: v2.14.0
 # ============================================================
 set -euo pipefail
 
 APP_NAME="Google Drive Folder Mirror Tool"
-APP_VERSION="v2.13.1"
+APP_VERSION="v2.14.0"
 BUNDLE_ID="local.gdrive.folder-mirror-tool"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_BUNDLE="${SCRIPT_DIR}/${APP_NAME}.app"

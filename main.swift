@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.13.1
+// 版本: v2.14.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.13.1"
+    static let version = "v2.14.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -98,6 +98,7 @@ final class AppViewModel: ObservableObject {
     @Published var totalBytesText: String = "—"
     @Published var transferredFilesCount: Int = 0
     @Published var totalFilesCount: Int = 0
+    @Published var listedCount: Int = 0
     @Published var speedText: String = "—"
     @Published var etaText: String = "—"
     @Published var errorCount: Int = 0
@@ -1024,6 +1025,7 @@ final class AppViewModel: ObservableObject {
         totalBytesText = "—"
         transferredFilesCount = 0
         totalFilesCount = 0
+        listedCount = 0
         speedText = "—"
         etaText = "—"
         errorCount = 0
@@ -1154,6 +1156,8 @@ final class AppViewModel: ObservableObject {
             let totalBytes = (stats["totalBytes"] as? NSNumber)?.doubleValue ?? 0
             let transfers = (stats["transfers"] as? NSNumber)?.intValue ?? 0
             let totalTransfers = (stats["totalTransfers"] as? NSNumber)?.intValue ?? 0
+            let listed = (stats["listed"] as? NSNumber)?.intValue ?? 0
+            let elapsedSec = (stats["elapsedTime"] as? NSNumber)?.doubleValue ?? 0
             let speed = (stats["speed"] as? NSNumber)?.doubleValue ?? 0
             let eta = (stats["eta"] as? NSNumber)?.doubleValue
             let errs = (stats["errors"] as? NSNumber)?.intValue ?? 0
@@ -1162,6 +1166,7 @@ final class AppViewModel: ObservableObject {
             totalBytesText = totalBytes > 0 ? Self.formatBytes(totalBytes) : "—"
             transferredFilesCount = transfers
             totalFilesCount = totalTransfers
+            listedCount = listed
             speedText = speed > 0 ? "\(Self.formatBytes(speed))/s" : "—"
             etaText = eta.map { Self.formatDuration($0) } ?? "—"
             errorCount = errs
@@ -1177,6 +1182,13 @@ final class AppViewModel: ObservableObject {
                     statusDetail = "已完成 \(transfers) / \(totalTransfers) 個檔案（\(transferredBytesText) / \(totalBytesText)）"
                 }
                 updatePendingProgressIfNeeded()
+            } else if isScanning && (listed > 0 || elapsedSec > 0) {
+                let elapsedText = Self.formatDuration(elapsedSec)
+                if listed > 0 {
+                    statusDetail = "已掃描 \(listed) 個項目（已耗時 \(elapsedText)），掃描完成後會自動開始傳輸。"
+                } else {
+                    statusDetail = "正在讀取雲端資料夾結構…（已耗時 \(elapsedText)）"
+                }
             }
             return true
         }
@@ -1678,96 +1690,112 @@ struct ContentView: View {
                 .disabled(!vm.canStartTask)
             }
 
-            DisclosureGroup("進階傳輸參數（預設已針對 Google Drive API 防限速最佳化）", isExpanded: $showAdvanced) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 22) {
-                        Stepper("同時下載數：\(vm.transfers)", value: $vm.transfers, in: 1...16)
-                        Stepper("檢查執行緒：\(vm.checkers)", value: $vm.checkers, in: 1...32)
-                        Stepper("API 限速 (tps)：\(vm.tpsLimit)", value: $vm.tpsLimit, in: 1...20)
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    showAdvanced.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: showAdvanced ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("進階傳輸參數（預設已針對 Google Drive API 防限速最佳化）")
+                            .font(.system(size: 14))
                     }
-                    .font(.system(size: 14))
-                    .disabled(vm.isRunning)
-
-                    Divider()
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 6) {
-                            Text("共用 Google API 憑證（選填，套用於所有新連線）")
-                                .font(.system(size: 13.5, weight: .semibold))
-                                .foregroundStyle(.secondary)
-
-                            Button {
-                                showClientIDHelp.toggle()
-                            } label: {
-                                Image(systemName: "questionmark.circle")
-                                    .font(.system(size: 15))
-                                    .foregroundStyle(.blue)
-                            }
-                            .buttonStyle(.plain)
-                            .help("查看用途說明")
-                            .popover(isPresented: $showClientIDHelp, arrowEdge: .trailing) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("為什麼建議設定共用 Client ID？")
-                                        .font(.system(size: 14, weight: .bold))
-                                    Text("• 留空時會使用 rclone 共用金鑰（2027/4/1 起將大幅限速）。\n• 免費在 Google Cloud 建立一組 OAuth 用戶端 ID（免綁信用卡、不計費），設定一次即可讓所有新增連線共用。\n• 憑證僅存於本機（oauth_client.json / rclone.conf），不會上傳或分享。")
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Button("查看申請教學（GitHub Readme）") {
-                                        NSWorkspace.shared.open(AppInfo.repoURL)
-                                    }
-                                    .font(.system(size: 13))
-                                    .controlSize(.small)
-                                }
-                                .padding(14)
-                                .frame(width: 350)
-                            }
-
-                            Spacer()
-
-                            if vm.hasValidSharedOAuthClient {
-                                Text("已設定共用憑證")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(.green)
-                            }
-                        }
-
-                        HStack(spacing: 10) {
-                            Text("Client ID")
-                                .font(.system(size: 13.5))
-                                .frame(width: 92, alignment: .trailing)
-                            TextField("留空使用預設（選填）", text: $vm.sharedClientID)
-                                .textFieldStyle(.roundedBorder)
-                                .disabled(vm.isRunning)
-                        }
-
-                        HStack(spacing: 10) {
-                            Text("Client Secret")
-                                .font(.system(size: 13.5))
-                                .frame(width: 92, alignment: .trailing)
-                            SecureField("留空使用預設（選填）", text: $vm.sharedClientSecret)
-                                .textFieldStyle(.roundedBorder)
-                                .disabled(vm.isRunning)
-
-                            Button("清除", role: .destructive) {
-                                vm.clearSharedOAuthClient()
-                            }
-                            .controlSize(.regular)
-                            .disabled(vm.isRunning || (vm.sharedClientID.isEmpty && vm.sharedClientSecret.isEmpty))
-
-                            Button("儲存") {
-                                vm.saveSharedOAuthClient()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.regular)
-                            .disabled(vm.isRunning)
-                        }
-                    }
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .padding(.top, 8)
+                .buttonStyle(.plain)
+
+                if showAdvanced {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 22) {
+                            Stepper("同時下載數：\(vm.transfers)", value: $vm.transfers, in: 1...16)
+                            Stepper("檢查執行緒：\(vm.checkers)", value: $vm.checkers, in: 1...32)
+                            Stepper("API 限速 (tps)：\(vm.tpsLimit)", value: $vm.tpsLimit, in: 1...20)
+                        }
+                        .font(.system(size: 14))
+                        .disabled(vm.isRunning)
+
+                        Divider()
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 6) {
+                                Text("共用 Google API 憑證（選填，套用於所有新連線）")
+                                    .font(.system(size: 13.5, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+
+                                Button {
+                                    showClientIDHelp.toggle()
+                                } label: {
+                                    Image(systemName: "questionmark.circle")
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(.blue)
+                                }
+                                .buttonStyle(.plain)
+                                .help("查看用途說明")
+                                .popover(isPresented: $showClientIDHelp, arrowEdge: .trailing) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text("為什麼建議設定共用 Client ID？")
+                                            .font(.system(size: 14, weight: .bold))
+                                        Text("• 留空時會使用 rclone 共用金鑰（2027/4/1 起將大幅限速）。\n• 免費在 Google Cloud 建立一組 OAuth 用戶端 ID（免綁信用卡、不計費），設定一次即可讓所有新增連線共用。\n• 憑證僅存於本機（oauth_client.json / rclone.conf），不會上傳或分享。")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Button("查看申請教學（GitHub Readme）") {
+                                            NSWorkspace.shared.open(AppInfo.repoURL)
+                                        }
+                                        .font(.system(size: 13))
+                                        .controlSize(.small)
+                                    }
+                                    .padding(14)
+                                    .frame(width: 350)
+                                }
+
+                                Spacer()
+
+                                if vm.hasValidSharedOAuthClient {
+                                    Text("已設定共用憑證")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(.green)
+                                }
+                            }
+
+                            HStack(spacing: 10) {
+                                Text("Client ID")
+                                    .font(.system(size: 13.5))
+                                    .frame(width: 92, alignment: .trailing)
+                                TextField("留空使用預設（選填）", text: $vm.sharedClientID)
+                                    .textFieldStyle(.roundedBorder)
+                                    .disabled(vm.isRunning)
+                            }
+
+                            HStack(spacing: 10) {
+                                Text("Client Secret")
+                                    .font(.system(size: 13.5))
+                                    .frame(width: 92, alignment: .trailing)
+                                SecureField("留空使用預設（選填）", text: $vm.sharedClientSecret)
+                                    .textFieldStyle(.roundedBorder)
+                                    .disabled(vm.isRunning)
+
+                                Button("清除", role: .destructive) {
+                                    vm.clearSharedOAuthClient()
+                                }
+                                .controlSize(.regular)
+                                .disabled(vm.isRunning || (vm.sharedClientID.isEmpty && vm.sharedClientSecret.isEmpty))
+
+                                Button("儲存") {
+                                    vm.saveSharedOAuthClient()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.regular)
+                                .disabled(vm.isRunning)
+                            }
+                        }
+                    }
+                    .padding(.top, 10)
+                    .padding(.leading, 18)
+                }
             }
-            .font(.system(size: 14))
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -1803,7 +1831,12 @@ struct ContentView: View {
 
             HStack(spacing: 24) {
                 statItem(label: "已傳輸", value: "\(vm.transferredBytesText) / \(vm.totalBytesText)")
-                statItem(label: "檔案數", value: "\(vm.transferredFilesCount) / \(vm.totalFilesCount)")
+                statItem(
+                    label: vm.isScanning && vm.totalFilesCount == 0 && vm.listedCount > 0 ? "已掃描" : "檔案數",
+                    value: vm.isScanning && vm.totalFilesCount == 0 && vm.listedCount > 0
+                        ? "\(vm.listedCount) 個項目"
+                        : "\(vm.transferredFilesCount) / \(vm.totalFilesCount)"
+                )
                 statItem(label: "速度", value: vm.speedText)
                 statItem(label: "預估剩餘", value: vm.etaText)
                 if vm.errorCount > 0 {
@@ -1905,6 +1938,13 @@ struct ContentView: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(Color.primary.opacity(0.1), lineWidth: 1)
                     )
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(
+                        TapGesture(count: 2).onEnded {
+                            toggleLogExpanded()
+                        }
+                    )
+                    .help("雙擊可收合執行紀錄")
                     .onChange(of: vm.logLines.count) { count in
                         if count > 0 {
                             proxy.scrollTo(count - 1, anchor: .bottom)
@@ -1926,6 +1966,13 @@ struct ContentView: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(Color.primary.opacity(0.1), lineWidth: 1)
                     )
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(
+                        TapGesture(count: 2).onEnded {
+                            toggleLogExpanded()
+                        }
+                    )
+                    .help("雙擊可展開完整執行紀錄")
             }
         }
     }
