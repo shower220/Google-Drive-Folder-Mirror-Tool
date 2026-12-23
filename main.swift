@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.8.1
+// 版本: v2.8.2
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.8.1"
+    static let version = "v2.8.2"
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
@@ -794,6 +794,8 @@ final class AppViewModel: ObservableObject {
             guard let self = self else { return }
             self.finishRun()
             if exitCode == 0 {
+                self.progressValue = 1.0
+                self.hasKnownTotal = true
                 self.statusBannerIcon = "checkmark.seal.fill"
                 self.statusBannerColor = .green
                 self.statusHeadline = "✅ 下載完成且驗證通過：無漏檔！"
@@ -1518,28 +1520,28 @@ struct RotatingStatusIcon: View {
     @State private var angle: Double = 0
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: 24))
-            .foregroundStyle(color)
-            .rotationEffect(.degrees(isSpinning ? angle : 0))
-            .onAppear {
-                updateSpinning(isSpinning)
-            }
-            .onChange(of: isSpinning) { active in
-                updateSpinning(active)
-            }
-    }
-
-    private func updateSpinning(_ active: Bool) {
-        if active {
-            angle = 0
-            withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
-                angle = 360
-            }
+        if isSpinning && systemName == "arrow.triangle.2.circlepath" {
+            Image(systemName: systemName)
+                .font(.system(size: 24))
+                .foregroundStyle(color)
+                .rotationEffect(.degrees(angle))
+                .onAppear {
+                    angle = 0
+                    withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
+                        angle = 360
+                    }
+                }
+                .onDisappear {
+                    var tx = Transaction()
+                    tx.disablesAnimations = true
+                    withTransaction(tx) {
+                        angle = 0
+                    }
+                }
         } else {
-            withAnimation(.easeOut(duration: 0.25)) {
-                angle = 0
-            }
+            Image(systemName: systemName)
+                .font(.system(size: 24))
+                .foregroundStyle(color)
         }
     }
 }
