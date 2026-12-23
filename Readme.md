@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Universal) v2.8.2
+# Google Drive Folder Mirror Tool (Universal) v2.9.0
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
@@ -17,21 +17,22 @@
 - **歷史紀錄與時間提示**：自動記錄每次正式下載成功的 Folder ID、時間、檔案數與容量（僅存本機 `~/Library/Application Support/GoogleDriveFolderMirrorTool/history.json`），輸入時即時提示並可一鍵帶入。
 - **原生資料夾選擇**：透過 macOS `NSOpenPanel` 挑選本機或外接硬碟路徑，並可一鍵在 Finder 打開。
 - **即時進度條與統計**：即時解析 `rclone --use-json-log` 顯示已傳輸檔案數、容量、速度與預估剩餘時間，並同步寫入完整 Log 至 `~/Desktop/rclone_logs/`。
+- **自動檢查更新**：每次開啟自動向 GitHub 檢查是否有新版本，有更新時於版本號右側顯示可點擊的「GitHub 有更新」連結。
 - **斷點續傳、防休眠與自動漏檔驗證**：內建 `/usr/bin/caffeinate -i` 防休眠，完成後可自動執行 `rclone check --one-way`；若下載未完成就被迫中止，下次開啟 App 會自動詢問是否繼續下載。
 - **可調整傳輸參數**：進階折疊區可微調同時下載數、檢查執行緒與 API 限速（tpslimit）。
 
 ## 檔案清單
 
-- `main.swift`：SwiftUI 應用程式原始碼（`v2.8.2`）
+- `main.swift`：SwiftUI 應用程式原始碼（`v2.9.0`）
 - `AppIcon.icns`：已去背圓角的極簡雙資料夾 macOS App 圖示
 - `build.sh`：免開 Xcode 的一鍵編譯腳本（`swiftc` + `lipo`，產出 Apple Silicon + Intel Universal Binary）
-- `Google-Drive-Folder-Mirror-Tool-v2.8.2-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
+- `Google-Drive-Folder-Mirror-Tool-v2.9.0-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
 - `Readme.md` / `Readme.html`：說明文件
 
 ## 使用方式
 
 ### 方法一：直接下載現成 App（推薦）
-1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.8.2-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.9.0-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
 2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
    ```bash
    xattr -cr "Google Drive Folder Mirror Tool.app"
@@ -49,6 +50,7 @@
 
 ## 重要版本紀錄
 
+- **v2.9.0**：啟動時自動檢查 GitHub Tags 是否有新版本，有更新時於版本號右側顯示可點擊的「GitHub 有更新」連結。
 - **v2.8.0**：新增未完成任務自動偵測功能，若下載中途被迫中止，下次開啟 App 會自動詢問是否「繼續下載」、「稍後再說」或「清除紀錄」。
 - **v2.7.0**：改為 **Universal Binary（`arm64` + `x86_64`）** 打包，單一 ZIP 同時支援 Apple Silicon 與 Intel Mac（macOS 13.0+）。
 - **v2.6.3**：新增 Folder ID 本機歷史紀錄與上次成功時間提示、任務執行狀態圖示旋轉動畫、調整操作列按鈕靠右排版。

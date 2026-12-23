@@ -4,12 +4,14 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.8.2
+// 版本: v2.9.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.8.2"
+    static let version = "v2.9.0"
+    static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
+    static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
@@ -60,6 +62,7 @@ final class AppViewModel: ObservableObject {
     @Published var rcloneVersion: String = "檢查中..."
     @Published var remotes: [String] = []
     @Published var selectedRemote: String = ""
+    @Published var latestAvailableVersion: String? = nil
 
     // 使用者設定
     @Published var folderInput: String = ""
@@ -123,6 +126,71 @@ final class AppViewModel: ObservableObject {
         loadHistory()
         loadPendingJob()
         refreshEnvironment()
+        checkForUpdates()
+    }
+
+    // MARK: - 檢查 GitHub 是否有新版本
+
+    func checkForUpdates() {
+        var req = URLRequest(url: AppInfo.tagsAPIURL)
+        req.timeoutInterval = 8
+        req.setValue("Google-Drive-Folder-Mirror-Tool/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
+
+        Task.detached { [weak self] in
+            guard let (data, response) = try? await URLSession.shared.data(for: req),
+                  let http = response as? HTTPURLResponse,
+                  http.statusCode == 200,
+                  let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+                return
+            }
+
+            var bestTag: String? = nil
+            for entry in list {
+                guard let name = entry["name"] as? String else { continue }
+                guard Self.parseSemVer(name) != nil else { continue }
+                if let currentBest = bestTag {
+                    if Self.isVersion(name, newerThan: currentBest) {
+                        bestTag = name
+                    }
+                } else {
+                    bestTag = name
+                }
+            }
+
+            guard let newest = bestTag, Self.isVersion(newest, newerThan: AppInfo.version) else {
+                await MainActor.run { [weak self] in
+                    self?.latestAvailableVersion = nil
+                }
+                return
+            }
+
+            await MainActor.run { [weak self] in
+                guard let self = self else { return }
+                self.latestAvailableVersion = newest
+                self.appendLog("🔔 GitHub 有新版本：\(newest)（目前版本：\(AppInfo.version)）")
+            }
+        }
+    }
+
+    nonisolated private static func parseSemVer(_ version: String) -> [Int]? {
+        let cleaned = version.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: #"^v"#, with: "", options: .regularExpression)
+        let parts = cleaned.split(separator: ".").map { Int($0) }
+        guard parts.count >= 2 && parts.count <= 3 && parts.allSatisfy({ $0 != nil }) else {
+            return nil
+        }
+        var nums = parts.compactMap { $0 }
+        while nums.count < 3 { nums.append(0) }
+        return nums
+    }
+
+    nonisolated private static func isVersion(_ lhs: String, newerThan rhs: String) -> Bool {
+        guard let a = parseSemVer(lhs), let b = parseSemVer(rhs) else { return false }
+        for i in 0..<3 {
+            if a[i] != b[i] { return a[i] > b[i] }
+        }
+        return false
     }
 
     // MARK: - 未完成下載任務紀錄 (pending_job.json)
@@ -1176,6 +1244,32 @@ struct ContentView: View {
                         .background(Color.blue.opacity(0.14))
                         .foregroundStyle(.blue)
                         .clipShape(Capsule())
+                    if let latest = vm.latestAvailableVersion {
+                        Button {
+                            NSWorkspace.shared.open(AppInfo.repoURL)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("GitHub 有更新")
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 11, weight: .bold))
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(Color.orange.opacity(0.18))
+                            .foregroundStyle(.orange)
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .help("最新版本：\(latest)（點擊前往 GitHub 頁面下載）")
+                        .onHover { inside in
+                            if inside {
+                                NSCursor.pointingHand.push()
+                            } else {
+                                NSCursor.pop()
+                            }
+                        }
+                    }
                 }
                 Text("Google Drive 資料夾批次下載工具（支援所有檔案格式、斷點續傳與自動漏檔驗證）")
                     .font(.system(size: 14))
