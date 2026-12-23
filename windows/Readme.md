@@ -4,7 +4,7 @@
 
 ## 直接下載（免安裝 `.exe`）
 
-- **[下載 Google-Drive-Folder-Mirror-Tool-v2.14.0(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.0%28win%29-Windows-x64.exe)**
+- **[下載 Google-Drive-Folder-Mirror-Tool-v2.14.0(win)-Windows-x64.exe](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases/download/v2.14.0%28win%29/Google-Drive-Folder-Mirror-Tool-v2.14.0.win.-Windows-x64.exe)**
 - 所有版本列表：[GitHub Releases](https://github.com/shower220/Google-Drive-Folder-Mirror-Tool/releases)
 
 ## 特色
