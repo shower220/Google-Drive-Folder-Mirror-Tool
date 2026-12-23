@@ -4,14 +4,19 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.11.4
+// 版本: v2.13.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.11.4"
+    static let version = "v2.13.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
+}
+
+struct SharedOAuthClient: Codable, Equatable {
+    var clientID: String
+    var clientSecret: String
 }
 
 struct MirrorHistoryItem: Codable, Identifiable, Equatable {
@@ -110,6 +115,8 @@ final class AppViewModel: ObservableObject {
     @Published var historyItems: [MirrorHistoryItem] = []
     @Published var newRemoteName: String = "gdrive"
     @Published var newRemoteReadOnly: Bool = true
+    @Published var sharedClientID: String = ""
+    @Published var sharedClientSecret: String = ""
 
     private var currentProcess: Process? = nil
     private var stopRequested: Bool = false
@@ -127,8 +134,70 @@ final class AppViewModel: ObservableObject {
         appendLog("[\(AppInfo.name) GUI] 啟動版本: \(AppInfo.version)")
         loadHistory()
         loadPendingJob()
+        loadSharedOAuthClient()
         refreshEnvironment()
         checkForUpdates()
+    }
+
+    // MARK: - 本機共用 Google API 憑證 (oauth_client.json)
+
+    private var oauthClientFileURL: URL {
+        let dir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/GoogleDriveFolderMirrorTool", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("oauth_client.json")
+    }
+
+    var hasValidSharedOAuthClient: Bool {
+        let cid = sharedClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let csecret = sharedClientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !cid.isEmpty && !csecret.isEmpty
+    }
+
+    func loadSharedOAuthClient() {
+        guard let data = try? Data(contentsOf: oauthClientFileURL),
+              let saved = try? JSONDecoder().decode(SharedOAuthClient.self, from: data) else {
+            sharedClientID = ""
+            sharedClientSecret = ""
+            return
+        }
+        sharedClientID = saved.clientID
+        sharedClientSecret = saved.clientSecret
+    }
+
+    func saveSharedOAuthClient() {
+        let cid = sharedClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let csecret = sharedClientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cid.isEmpty && csecret.isEmpty {
+            try? FileManager.default.removeItem(at: oauthClientFileURL)
+            sharedClientID = ""
+            sharedClientSecret = ""
+            appendLog("ℹ️ 已清除本機共用憑證，之後新增連線將使用預設 rclone 共用金鑰。")
+            return
+        }
+        guard !cid.isEmpty && !csecret.isEmpty else {
+            statusBannerIcon = "exclamationmark.triangle.fill"
+            statusBannerColor = .orange
+            statusHeadline = "共用憑證欄位未填完整"
+            statusDetail = "請同時填寫 Client ID 與 Client Secret，或兩欄都留空清除。"
+            return
+        }
+        let payload = SharedOAuthClient(clientID: cid, clientSecret: csecret)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(payload) {
+            try? data.write(to: oauthClientFileURL, options: .atomic)
+            sharedClientID = cid
+            sharedClientSecret = csecret
+            appendLog("✅ 已儲存本機共用 Google API 憑證（之後新增連線會自動套用）。")
+        }
+    }
+
+    func clearSharedOAuthClient() {
+        sharedClientID = ""
+        sharedClientSecret = ""
+        try? FileManager.default.removeItem(at: oauthClientFileURL)
+        appendLog("ℹ️ 已清除本機共用憑證，之後新增連線將使用預設 rclone 共用金鑰。")
     }
 
     // MARK: - 檢查 GitHub 是否有新版本
@@ -460,18 +529,36 @@ final class AppViewModel: ObservableObject {
             return
         }
 
+        let cid = sharedClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let csecret = sharedClientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cid.isEmpty != csecret.isEmpty {
+            statusBannerIcon = "exclamationmark.triangle.fill"
+            statusBannerColor = .orange
+            statusHeadline = "共用憑證欄位未填完整"
+            statusDetail = "請在主畫面「進階傳輸參數」同時填寫 Client ID 與 Client Secret，或兩欄都留空使用預設。"
+            return
+        }
+
         showAddRemoteSheet = false
         let scope = newRemoteReadOnly ? "drive.readonly" : "drive"
+        var createArgs = ["config", "create", trimmed, "drive", "scope=\(scope)"]
+        if !cid.isEmpty && !csecret.isEmpty {
+            createArgs.append("client_id=\(cid)")
+            createArgs.append("client_secret=\(csecret)")
+            appendLog("▶ 新增連線「\(trimmed)」(權限: \(scope)，套用本機共用 client_id)，等待瀏覽器授權...")
+        } else {
+            appendLog("▶ 新增連線「\(trimmed)」(權限: \(scope))，等待瀏覽器授權...")
+        }
+
         prepareRun(
             mode: .addRemote,
             headline: "正在開啟瀏覽器進行 Google 授權…",
             detail: "請在彈出的瀏覽器視窗登入 Google 帳號並按「允許」。"
         )
-        appendLog("▶ 新增連線「\(trimmed)」(權限: \(scope))，等待瀏覽器授權...")
 
         runStreamingProcess(
             executable: rclone,
-            arguments: ["config", "create", trimmed, "drive", "scope=\(scope)"],
+            arguments: createArgs,
             parseRcloneJSON: false
         ) { [weak self] exitCode in
             guard let self = self else { return }
@@ -1259,6 +1346,7 @@ final class AppViewModel: ObservableObject {
 struct ContentView: View {
     @StateObject private var vm = AppViewModel()
     @State private var showAdvanced = false
+    @State private var showClientIDHelp = false
     @State private var isLogExpanded = false
     private let collapsedLogHeight: CGFloat = 36
     private let expandedLogHeight: CGFloat = 190
@@ -1576,14 +1664,92 @@ struct ContentView: View {
             }
 
             DisclosureGroup("進階傳輸參數（預設已針對 Google Drive API 防限速最佳化）", isExpanded: $showAdvanced) {
-                HStack(spacing: 22) {
-                    Stepper("同時下載數：\(vm.transfers)", value: $vm.transfers, in: 1...16)
-                    Stepper("檢查執行緒：\(vm.checkers)", value: $vm.checkers, in: 1...32)
-                    Stepper("API 限速 (tps)：\(vm.tpsLimit)", value: $vm.tpsLimit, in: 1...20)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 22) {
+                        Stepper("同時下載數：\(vm.transfers)", value: $vm.transfers, in: 1...16)
+                        Stepper("檢查執行緒：\(vm.checkers)", value: $vm.checkers, in: 1...32)
+                        Stepper("API 限速 (tps)：\(vm.tpsLimit)", value: $vm.tpsLimit, in: 1...20)
+                    }
+                    .font(.system(size: 14))
+                    .disabled(vm.isRunning)
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 6) {
+                            Text("共用 Google API 憑證（選填，套用於所有新連線）")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+
+                            Button {
+                                showClientIDHelp.toggle()
+                            } label: {
+                                Image(systemName: "questionmark.circle")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(.blue)
+                            }
+                            .buttonStyle(.plain)
+                            .help("查看用途說明")
+                            .popover(isPresented: $showClientIDHelp, arrowEdge: .trailing) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("為什麼建議設定共用 Client ID？")
+                                        .font(.system(size: 14, weight: .bold))
+                                    Text("• 留空時會使用 rclone 共用金鑰（2027/4/1 起將大幅限速）。\n• 免費在 Google Cloud 建立一組 OAuth 用戶端 ID（免綁信用卡、不計費），設定一次即可讓所有新增連線共用。\n• 憑證僅存於本機（oauth_client.json / rclone.conf），不會上傳或分享。")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Button("查看申請教學（GitHub Readme）") {
+                                        NSWorkspace.shared.open(AppInfo.repoURL)
+                                    }
+                                    .font(.system(size: 13))
+                                    .controlSize(.small)
+                                }
+                                .padding(14)
+                                .frame(width: 350)
+                            }
+
+                            Spacer()
+
+                            if vm.hasValidSharedOAuthClient {
+                                Text("已設定共用憑證")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.green)
+                            }
+                        }
+
+                        HStack(spacing: 10) {
+                            Text("Client ID")
+                                .font(.system(size: 13.5))
+                                .frame(width: 92, alignment: .trailing)
+                            TextField("留空使用預設（選填）", text: $vm.sharedClientID)
+                                .textFieldStyle(.roundedBorder)
+                                .disabled(vm.isRunning)
+                        }
+
+                        HStack(spacing: 10) {
+                            Text("Client Secret")
+                                .font(.system(size: 13.5))
+                                .frame(width: 92, alignment: .trailing)
+                            SecureField("留空使用預設（選填）", text: $vm.sharedClientSecret)
+                                .textFieldStyle(.roundedBorder)
+                                .disabled(vm.isRunning)
+
+                            Button("清除", role: .destructive) {
+                                vm.clearSharedOAuthClient()
+                            }
+                            .controlSize(.regular)
+                            .disabled(vm.isRunning || (vm.sharedClientID.isEmpty && vm.sharedClientSecret.isEmpty))
+
+                            Button("儲存") {
+                                vm.saveSharedOAuthClient()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.regular)
+                            .disabled(vm.isRunning)
+                        }
+                    }
                 }
-                .font(.system(size: 14))
                 .padding(.top, 8)
-                .disabled(vm.isRunning)
             }
             .font(.system(size: 14))
             .foregroundStyle(.secondary)
@@ -1809,6 +1975,16 @@ struct AddRemoteSheet: View {
                 }
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: vm.hasValidSharedOAuthClient ? "checkmark.shield.fill" : "info.circle")
+                    .foregroundStyle(vm.hasValidSharedOAuthClient ? .green : .secondary)
+                Text(vm.hasValidSharedOAuthClient
+                     ? "將自動套用你在「進階傳輸參數」儲存的共用 Client ID。"
+                     : "目前使用預設 rclone 共用金鑰（如需自訂，請於主畫面「進階傳輸參數」設定一次即可共用）。")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
             }
 
             HStack {

@@ -1,4 +1,4 @@
-# Google Drive Folder Mirror Tool (Universal) v2.11.4
+# Google Drive Folder Mirror Tool (Universal) v2.13.0
 
 專為 macOS 打造的 **SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具**，支援所有檔案格式、斷點續傳與自動漏檔驗證。
 
@@ -26,16 +26,16 @@
 
 ## 檔案清單
 
-- `main.swift`：SwiftUI 應用程式原始碼（`v2.11.4`）
+- `main.swift`：SwiftUI 應用程式原始碼（`v2.13.0`）
 - `AppIcon.icns`：已去背圓角的極簡雙資料夾 macOS App 圖示
 - `build.sh`：免開 Xcode 的一鍵編譯腳本（`swiftc` + `lipo`，產出 Apple Silicon + Intel Universal Binary）
-- `Google-Drive-Folder-Mirror-Tool-v2.11.4-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
+- `Google-Drive-Folder-Mirror-Tool-v2.13.0-macOS-Universal.zip`：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）
 - `Readme.md` / `Readme.html`：說明文件
 
 ## 使用方式
 
 ### 方法一：直接下載現成 App（推薦）
-1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.11.4-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
+1. 下載 repo 內的 **`Google-Drive-Folder-Mirror-Tool-v2.13.0-macOS-Universal.zip`**（**Apple Silicon + Intel Mac 通用版**，需 macOS 13.0+）並解壓縮。
 2. 首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 **右鍵 → 打開**，或在終端機執行一次：
    ```bash
    xattr -cr "Google Drive Folder Mirror Tool.app"
@@ -51,8 +51,28 @@
 3. 點擊 **「選擇資料夾…」** 挑選本機或外接硬碟儲存位置。
 4. 可先按 **「驗證並測試」** 確認無誤，再按 **「開始下載」**。
 
+## 如何申請專屬 Google Drive `client_id`（選填，建議 2027/4/1 前設定）
+
+預設情況下 `rclone` 使用的是官方共用 `client_id`，根據 `rclone` 公告，**自 2027 年 4 月 1 日起共用金鑰將被大幅限速**。你可以免費在 Google Cloud 建立一組專屬的 `client_id`（**不需要綁定信用卡，也不會產生任何費用**）：
+
+1. 前往 [Google Cloud Console](https://console.cloud.google.com/)，登入 Google 帳號並建立一個新專案（名稱隨意，例如 `rclone-drive`）。
+2. 在左側選單進入 **「API 和服務」→「程式庫」**，搜尋 **`Google Drive API`** 並點擊 **「啟用」**。
+3. 進入 **「API 和服務」→「OAuth 同意畫面」**（新版 Google Auth Platform），若看到尚未設定請點擊 **「開始使用（Get Started）」**，依序完成 4 個步驟：
+   - **應用程式資訊**：名稱隨意填（例如 `rclone-drive`），支援 Email 選自己的 Gmail → 下一步。
+   - **目標對象（Audience）**：選擇 **「外部（External）」** → 下一步。
+   - **聯絡資訊**：填入自己的 Email → 下一步。
+   - **完成**：勾選同意政策 → 繼續 → **「建立（Create）」**。
+4. 在左側選單點 **「目標對象（Audience）」**，往下滑找到 **「測試使用者（Test users）」** → 點擊 **「+ Add users」** 加入自己的 Gmail → 儲存（否則授權時會顯示無法存取）。
+5. 在左側選單點 **「用戶端（Clients）」** → **「+ 建立用戶端」**：
+   - 應用程式類型選擇 **「電腦版應用程式（Desktop app）」**。
+   - 建立完成後，複製畫面上的 **`用戶端 ID（Client ID）`** 與 **`用戶端密碼（Client Secret）`**。
+6. 打開本 App，展開主畫面的 **「進階傳輸參數」**，將兩組值填入 **「共用 Google API 憑證（選填）」**（`Client ID` / `Client Secret`）後按 **「儲存」**。之後每次點擊 **「新增連線」** 都會自動共用這組憑證（只需記得把要授權的 Google 帳號 Email 加進 Google Cloud 的「測試使用者」清單即可）。
+
+> **安全提醒**：這組憑證只會儲存在你本機的 `~/.config/rclone/rclone.conf` 裡，不會包進 App、也不會被分享給他人；請勿自行上傳到公開的 GitHub 或雲端資料夾。完整官方圖文教學可參考：[rclone Making your own client_id](https://rclone.org/drive/#making-your-own-client-id)。
+
 ## 重要版本紀錄
 
+- **v2.13.0**：於「進階傳輸參數」新增選填的本機共用 Google API 憑證（`Client ID` / `Client Secret`＋說明視窗），設定一次即可套用於所有新連線，並補齊新版 Google Auth Platform 申請教學。
 - **v2.11.4**：執行紀錄標題旁新增收合箭頭，預設僅顯示最新一行；展開／收合時固定視窗上緣與上方內容，僅伸縮下方訊息框與視窗下緣。
 - **v2.10.0**：下載時自動查詢並建立 Google Drive 來源資料夾同名子目錄，再複製所有內容（不重複巢狀，歷史紀錄同步顯示資料夾名稱）。
 - **v2.9.0**：啟動時自動檢查 GitHub Tags 是否有新版本，有更新時於版本號右側顯示可點擊的「GitHub 有更新」連結。

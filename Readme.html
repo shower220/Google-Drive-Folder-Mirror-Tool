@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Google Drive Folder Mirror Tool (Universal) v2.11.4</title>
+  <title>Google Drive Folder Mirror Tool (Universal) v2.13.0</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -68,7 +68,7 @@
 </head>
 <body>
   <main>
-    <h1>Google Drive Folder Mirror Tool (Universal) <span class="badge">v2.11.4</span></h1>
+    <h1>Google Drive Folder Mirror Tool (Universal) <span class="badge">v2.13.0</span></h1>
     <p>專為 macOS 打造的 <strong>SwiftUI 原生視窗版 Google Drive 資料夾批次下載工具</strong>，支援所有檔案格式、斷點續傳與自動漏檔驗證。</p>
     <p style="padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--code-bg); border-radius: 6px;">
       <strong>Windows 版專區</strong>：請前往 <a href="windows/Readme.html"><code>windows/</code></a> 查看 C# (.NET 8) + WPF 原生視窗版（<code>v2.11.0(win)</code>），支援免安裝單一 <code>.exe</code> 並由 GitHub Actions 自動打包發佈至 Releases（版本與 macOS 同步，尾端加 <code>(win)</code>，Tag：<code>v*(win)</code>）。
@@ -94,17 +94,17 @@
 
     <h2>檔案清單</h2>
     <ul>
-      <li><code>main.swift</code>：SwiftUI 應用程式原始碼（<code>v2.11.4</code>）</li>
+      <li><code>main.swift</code>：SwiftUI 應用程式原始碼（<code>v2.13.0</code>）</li>
       <li><code>AppIcon.icns</code>：已去背圓角的極簡雙資料夾 macOS App 圖示</li>
       <li><code>build.sh</code>：免開 Xcode 的一鍵編譯腳本（<code>swiftc</code> + <code>lipo</code>，產出 Apple Silicon + Intel Universal Binary）</li>
-      <li><code>Google-Drive-Folder-Mirror-Tool-v2.11.4-macOS-Universal.zip</code>：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）</li>
+      <li><code>Google-Drive-Folder-Mirror-Tool-v2.13.0-macOS-Universal.zip</code>：已編譯打包的 macOS 通用版應用程式（支援 Apple Silicon 與 Intel Mac）</li>
       <li><code>Readme.md</code> / <code>Readme.html</code>：說明文件</li>
     </ul>
 
     <h2>使用方式</h2>
     <h3>方法一：直接下載現成 App（推薦）</h3>
     <ol>
-      <li>下載 repo 內的 <strong><code>Google-Drive-Folder-Mirror-Tool-v2.11.4-macOS-Universal.zip</code></strong>（<strong>Apple Silicon + Intel Mac 通用版</strong>，需 macOS 13.0+）並解壓縮。</li>
+      <li>下載 repo 內的 <strong><code>Google-Drive-Folder-Mirror-Tool-v2.13.0-macOS-Universal.zip</code></strong>（<strong>Apple Silicon + Intel Mac 通用版</strong>，需 macOS 13.0+）並解壓縮。</li>
       <li>首次開啟若 macOS 提示「無法驗證開發者」，請在 App 上按 <strong>右鍵 → 打開</strong>，或在終端機執行一次：
         <pre><code>xattr -cr "Google Drive Folder Mirror Tool.app"</code></pre>
       </li>
@@ -120,8 +120,33 @@
       <li>可先按 <strong>「驗證並測試」</strong> 確認無誤，再按 <strong>「開始下載」</strong>。</li>
     </ol>
 
+    <h2>如何申請專屬 Google Drive <code>client_id</code>（選填，建議 2027/4/1 前設定）</h2>
+    <p>預設情況下 <code>rclone</code> 使用的是官方共用 <code>client_id</code>，根據 <code>rclone</code> 公告，<strong>自 2027 年 4 月 1 日起共用金鑰將被大幅限速</strong>。你可以免費在 Google Cloud 建立一組專屬的 <code>client_id</code>（<strong>不需要綁定信用卡，也不會產生任何費用</strong>）：</p>
+    <ol>
+      <li>前往 <a href="https://console.cloud.google.com/">Google Cloud Console</a>，登入 Google 帳號並建立一個新專案（名稱隨意，例如 <code>rclone-drive</code>）。</li>
+      <li>在左側選單進入 <strong>「API 和服務」→「程式庫」</strong>，搜尋 <strong><code>Google Drive API</code></strong> 並點擊 <strong>「啟用」</strong>。</li>
+      <li>進入 <strong>「API 和服務」→「OAuth 同意畫面」</strong>（新版 Google Auth Platform），若看到尚未設定請點擊 <strong>「開始使用（Get Started）」</strong>，依序完成 4 個步驟：
+        <ul>
+          <li><strong>應用程式資訊</strong>：名稱隨意填（例如 <code>rclone-drive</code>），支援 Email 選自己的 Gmail → 下一步。</li>
+          <li><strong>目標對象（Audience）</strong>：選擇 <strong>「外部（External）」</strong> → 下一步。</li>
+          <li><strong>聯絡資訊</strong>：填入自己的 Email → 下一步。</li>
+          <li><strong>完成</strong>：勾選同意政策 → 繼續 → <strong>「建立（Create）」</strong>。</li>
+        </ul>
+      </li>
+      <li>在左側選單點 <strong>「目標對象（Audience）」</strong>，往下滑找到 <strong>「測試使用者（Test users）」</strong> → 點擊 <strong>「+ Add users」</strong> 加入自己的 Gmail → 儲存（否則授權時會顯示無法存取）。</li>
+      <li>在左側選單點 <strong>「用戶端（Clients）」</strong> → <strong>「+ 建立用戶端」</strong>：
+        <ul>
+          <li>應用程式類型選擇 <strong>「電腦版應用程式（Desktop app）」</strong>。</li>
+          <li>建立完成後，複製畫面上的 <strong><code>用戶端 ID（Client ID）</code></strong> 與 <strong><code>用戶端密碼（Client Secret）</code></strong>。</li>
+        </ul>
+      </li>
+      <li>打開本 App，展開主畫面的 <strong>「進階傳輸參數」</strong>，將兩組值填入 <strong>「共用 Google API 憑證（選填）」</strong>（<code>Client ID</code> / <code>Client Secret</code>）後按 <strong>「儲存」</strong>。之後每次點擊 <strong>「新增連線」</strong> 都會自動共用這組憑證（只需記得把要授權的 Google 帳號 Email 加進 Google Cloud 的「測試使用者」清單即可）。</li>
+    </ol>
+    <p><strong>安全提醒</strong>：這組憑證只會儲存在你本機的 <code>~/.config/rclone/rclone.conf</code> 裡，不會包進 App、也不會被分享給他人；請勿自行上傳到公開的 GitHub 或雲端資料夾。完整官方教學可參考：<a href="https://rclone.org/drive/#making-your-own-client-id">rclone Making your own client_id</a>。</p>
+
     <h2>重要版本紀錄</h2>
     <ul>
+      <li><strong>v2.13.0</strong>：於「進階傳輸參數」新增選填的本機共用 Google API 憑證（<code>Client ID</code> / <code>Client Secret</code>＋說明視窗），設定一次即可套用於所有新連線，並補齊新版 Google Auth Platform 申請教學。</li>
       <li><strong>v2.11.4</strong>：執行紀錄標題旁新增收合箭頭，預設僅顯示最新一行；展開／收合時固定視窗上緣與上方內容，僅伸縮下方訊息框與視窗下緣。</li>
       <li><strong>v2.10.0</strong>：下載時自動查詢並建立 Google Drive 來源資料夾同名子目錄，再複製所有內容（不重複巢狀，歷史紀錄同步顯示資料夾名稱）。</li>
       <li><strong>v2.9.0</strong>：啟動時自動檢查 GitHub Tags 是否有新版本，有更新時於版本號右側顯示可點擊的「GitHub 有更新」連結。</li>
