@@ -5,11 +5,21 @@ namespace GoogleDriveFolderMirrorTool;
 public static class AppInfo
 {
     public const string Name = "Google Drive Folder Mirror Tool";
-    public const string Version = "v2.11.0(win)";
+    public const string Version = "v2.13.1(win)";
     public const string RepoUrl = "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool";
     public const string TagsApiUrl = "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=30";
     public const string TagSuffix = "(win)";
     public const string RcloneWindowsZipUrl = "https://downloads.rclone.org/rclone-current-windows-amd64.zip";
+    public const string GoogleApiGuideUrl = "https://rclone.org/drive/#making-your-own-client-id";
+}
+
+public sealed class SharedOAuthClient
+{
+    [JsonPropertyName("clientID")]
+    public string ClientId { get; set; } = string.Empty;
+
+    [JsonPropertyName("clientSecret")]
+    public string ClientSecret { get; set; } = string.Empty;
 }
 
 public enum TaskMode

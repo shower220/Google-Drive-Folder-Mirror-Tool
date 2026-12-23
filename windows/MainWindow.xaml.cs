@@ -35,6 +35,9 @@ public partial class MainWindow : Window
     private DateTimeOffset _lastPendingSaveAt = DateTimeOffset.MinValue;
     private CancellationTokenSource? _installCts;
     private bool _suppressRemoteChange;
+    private bool _isLogExpanded;
+    private string _sharedClientId = string.Empty;
+    private string _sharedClientSecret = string.Empty;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -43,6 +46,10 @@ public partial class MainWindow : Window
 
     private static string HistoryFilePath => Path.Combine(NativeHelpers.AppDataDirectory, "history.json");
     private static string PendingJobFilePath => Path.Combine(NativeHelpers.AppDataDirectory, "pending_job.json");
+    private static string OAuthClientFilePath => Path.Combine(NativeHelpers.AppDataDirectory, "oauth_client.json");
+
+    private bool HasValidSharedOAuthClient =>
+        !string.IsNullOrWhiteSpace(_sharedClientId) && !string.IsNullOrWhiteSpace(_sharedClientSecret);
 
     public MainWindow()
     {
@@ -52,6 +59,7 @@ public partial class MainWindow : Window
 
         LoadHistory();
         LoadPendingJob();
+        LoadSharedOAuthClient();
         UpdateActionButtonsState();
 
         Loaded += async (_, _) =>
@@ -59,6 +67,104 @@ public partial class MainWindow : Window
             await RefreshEnvironmentAsync();
             _ = CheckForUpdatesAsync();
         };
+    }
+
+    // MARK: - 本機共用 Google API 憑證 (oauth_client.json)
+
+    private void LoadSharedOAuthClient()
+    {
+        try
+        {
+            if (!File.Exists(OAuthClientFilePath))
+            {
+                _sharedClientId = string.Empty;
+                _sharedClientSecret = string.Empty;
+            }
+            else
+            {
+                var json = File.ReadAllText(OAuthClientFilePath, Encoding.UTF8);
+                var saved = JsonSerializer.Deserialize<SharedOAuthClient>(json);
+                _sharedClientId = saved?.ClientId?.Trim() ?? string.Empty;
+                _sharedClientSecret = saved?.ClientSecret?.Trim() ?? string.Empty;
+            }
+        }
+        catch
+        {
+            _sharedClientId = string.Empty;
+            _sharedClientSecret = string.Empty;
+        }
+
+        SharedClientIdTextBox.Text = _sharedClientId;
+        SharedClientSecretBox.Password = _sharedClientSecret;
+        UpdateSharedCredsStatusText();
+    }
+
+    private void UpdateSharedCredsStatusText()
+    {
+        if (HasValidSharedOAuthClient)
+        {
+            SharedCredsStatusText.Text = "✅ 已設定共用憑證（新增連線時會自動套用）";
+            SharedCredsStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
+        }
+        else
+        {
+            SharedCredsStatusText.Text = "未設定（使用預設 rclone 共用金鑰）";
+            SharedCredsStatusText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
+        }
+    }
+
+    private void SaveSharedCredsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var cid = SharedClientIdTextBox.Text.Trim();
+        var csecret = SharedClientSecretBox.Password.Trim();
+
+        if (string.IsNullOrEmpty(cid) && string.IsNullOrEmpty(csecret))
+        {
+            ClearSharedCredsButton_Click(sender, e);
+            return;
+        }
+        if (string.IsNullOrEmpty(cid) || string.IsNullOrEmpty(csecret))
+        {
+            SetBanner("共用憑證欄位未填完整", "請同時填寫 Client ID 與 Client Secret，或兩欄都留空清除。", BannerTone.Warning);
+            return;
+        }
+
+        try
+        {
+            var payload = new SharedOAuthClient { ClientId = cid, ClientSecret = csecret };
+            var json = JsonSerializer.Serialize(payload, JsonOptions);
+            File.WriteAllText(OAuthClientFilePath, json, Encoding.UTF8);
+            _sharedClientId = cid;
+            _sharedClientSecret = csecret;
+            UpdateSharedCredsStatusText();
+            AppendLog("✅ 已儲存本機共用 Google API 憑證（之後新增連線會自動套用）。");
+            SetBanner("共用憑證已儲存", "之後新增 Google Drive 連線時會自動套用這組憑證。", BannerTone.Success);
+        }
+        catch (Exception ex)
+        {
+            SetBanner("儲存憑證失敗", ex.Message, BannerTone.Error);
+            AppendLog($"❌ 儲存共用憑證失敗：{ex.Message}");
+        }
+    }
+
+    private void ClearSharedCredsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sharedClientId = string.Empty;
+        _sharedClientSecret = string.Empty;
+        SharedClientIdTextBox.Text = string.Empty;
+        SharedClientSecretBox.Password = string.Empty;
+        try
+        {
+            if (File.Exists(OAuthClientFilePath)) File.Delete(OAuthClientFilePath);
+        }
+        catch { }
+        UpdateSharedCredsStatusText();
+        AppendLog("ℹ️ 已清除本機共用憑證，之後新增連線將使用預設 rclone 共用金鑰。");
+    }
+
+    private void GoogleApiGuideButton_Click(object sender, RoutedEventArgs e)
+    {
+        NativeHelpers.OpenUrl(AppInfo.GoogleApiGuideUrl);
     }
 
     // MARK: - GitHub 更新檢查
@@ -374,16 +480,35 @@ public partial class MainWindow : Window
     private async void AddRemoteButton_Click(object sender, RoutedEventArgs e)
     {
         if (_isRunning || _rclonePath is null) return;
-        var dlg = new AddRemoteWindow { Owner = this };
+        var dlg = new AddRemoteWindow(HasValidSharedOAuthClient) { Owner = this };
         if (dlg.ShowDialog() != true) return;
 
         var scope = dlg.ReadOnlyScope ? "drive.readonly" : "drive";
+        var cid = _sharedClientId.Trim();
+        var csecret = _sharedClientSecret.Trim();
+        if (string.IsNullOrEmpty(cid) != string.IsNullOrEmpty(csecret))
+        {
+            SetBanner("共用憑證欄位未填完整", "請在「進階傳輸參數」同時填寫 Client ID 與 Client Secret，或兩欄都留空使用預設。", BannerTone.Warning);
+            return;
+        }
+
+        var createArgs = new List<string> { "config", "create", dlg.RemoteName, "drive", $"scope={scope}" };
+        if (!string.IsNullOrEmpty(cid) && !string.IsNullOrEmpty(csecret))
+        {
+            createArgs.Add($"client_id={cid}");
+            createArgs.Add($"client_secret={csecret}");
+            AppendLog($"▶ 新增連線「{dlg.RemoteName}」(權限: {scope}，套用本機共用 client_id)，等待瀏覽器授權…");
+        }
+        else
+        {
+            AppendLog($"▶ 新增連線「{dlg.RemoteName}」(權限: {scope})，等待瀏覽器授權…");
+        }
+
         PrepareRun(TaskMode.AddRemote, "正在開啟瀏覽器進行 Google 授權…", "請在彈出的瀏覽器視窗登入 Google 帳號並按「允許」。");
-        AppendLog($"▶ 新增連線「{dlg.RemoteName}」(權限: {scope})，等待瀏覽器授權…");
 
         var code = await RunStreamingProcessAsync(
             _rclonePath,
-            ["config", "create", dlg.RemoteName, "drive", $"scope={scope}"],
+            createArgs,
             parseRcloneJson: false
         );
 
@@ -1017,8 +1142,24 @@ public partial class MainWindow : Window
         {
             _logQueue.Dequeue();
         }
+        CollapsedLogText.Text = stamped;
         LogTextBox.Text = string.Join(Environment.NewLine, _logQueue);
-        LogTextBox.ScrollToEnd();
+        if (_isLogExpanded)
+        {
+            LogTextBox.ScrollToEnd();
+        }
+    }
+
+    private void ToggleLogButton_Click(object sender, RoutedEventArgs e)
+    {
+        _isLogExpanded = !_isLogExpanded;
+        ToggleLogChevronText.Text = _isLogExpanded ? "▾" : "▸";
+        CollapsedLogBorder.Visibility = _isLogExpanded ? Visibility.Collapsed : Visibility.Visible;
+        ExpandedLogBorder.Visibility = _isLogExpanded ? Visibility.Visible : Visibility.Collapsed;
+        if (_isLogExpanded)
+        {
+            LogTextBox.ScrollToEnd();
+        }
     }
 
     private static int ParsePositiveInt(string? raw, int fallback) =>
@@ -1145,6 +1286,7 @@ public partial class MainWindow : Window
     {
         _logQueue.Clear();
         LogTextBox.Clear();
+        CollapsedLogText.Text = "尚未有執行紀錄";
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)

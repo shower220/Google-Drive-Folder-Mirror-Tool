@@ -1,6 +1,6 @@
-# Google Drive Folder Mirror Tool (Windows) v2.11.0(win)
+# Google Drive Folder Mirror Tool (Windows) v2.13.1(win)
 
-專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.10.0` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
+專為 Windows 10/11 打造的 **C# (.NET 8) + WPF 原生視窗版 Google Drive 資料夾批次下載工具**，完整對齊 macOS Universal `v2.13.1` 所有核心功能，支援免安裝單一 `.exe` 執行檔。
 
 ## 特色
 
@@ -8,7 +8,8 @@
 - **支援所有檔案格式**：任何有權限讀取的 Google Drive 資料夾（照片、影片、PDF、Office、壓縮檔、RAW 等）皆可完整遞迴下載並保留原結構。
 - **單一原生視窗（無黑窗）**：所有 `rclone.exe` 子程序皆啟用 `CreateNoWindow = true`，不跳出黑色命令提示字元視窗。
 - **一鍵下載安裝 `rclone.exe`**：自動偵測 `rclone.exe`；若未安裝可直接點擊按鈕從官方下載解壓至 `%APPDATA%\GoogleDriveFolderMirrorTool\bin\`，不需手動設定 PATH。
-- **多帳號管理**：支援下拉切換多個 Google 帳號，內建「新增連線」（預設唯讀 `drive.readonly` 防誤刪）與「刪除連線」。
+- **多帳號管理與共用 Google API 憑證（選填）**：支援下拉切換多個 Google 帳號，內建「新增連線」（預設唯讀 `drive.readonly` 防誤刪）與「刪除連線」；亦可在「進階傳輸參數」設定本機共用的 `Client ID` / `Client Secret`（`oauth_client.json`），避免預設共用金鑰限速。
+- **可折疊單行執行紀錄（自動緊貼視窗高度）**：預設收合為單行顯示最新訊息，點擊「執行紀錄」可展開完整紀錄，視窗高度會自動緊貼內容並保持上緣固定。
 - **自動建立來源資料夾名稱**：驗證後自動透過 Google Drive API v3 查詢來源資料夾名稱，並自動過濾 Windows 禁用字元（`< > : " / \ | ? *` 及尾端空白/句點），在本機先建立同名資料夾再複製。
 - **一鍵驗證並測試**：貼上 Folder ID 或完整網址後，點擊 **「驗證並測試」** 一次完成快速驗證（`--dirs-only`）與空跑測試（`--dry-run`）。
 - **歷史紀錄與未完成任務續傳**：本機儲存於 `%APPDATA%\GoogleDriveFolderMirrorTool\`（`history.json`、`pending_job.json`）；若下載中途關閉或中斷，下次開啟會自動詢問是否續傳。
@@ -22,7 +23,7 @@
 - `MainWindow.xaml` / `MainWindow.xaml.cs`：主視窗介面與核心下載/驗證/續傳邏輯
 - `AddRemoteWindow.xaml` / `AddRemoteWindow.xaml.cs`：新增 Google Drive 連線對話框
 - `HistoryWindow.xaml` / `HistoryWindow.xaml.cs`：本機歷史紀錄管理視窗
-- `Models.cs`：資料模型與版本資訊（`v2.11.0(win)`）
+- `Models.cs`：資料模型與版本資訊（`v2.13.1(win)`）
 - `NativeHelpers.cs`：Windows 防休眠、檔案總管、系統通知與路徑管理
 - `RcloneService.cs`：`rclone.exe` 偵測/安裝、Drive API 名稱查詢、Windows 檔名清理、更新檢查
 - `Assets/AppIcon.ico`：多尺寸（16～256px）Windows 應用程式圖示
@@ -51,6 +52,7 @@ dotnet publish GoogleDriveFolderMirrorTool.csproj -c Release -r win-x64 --self-c
 
 ## 重要版本紀錄
 
+- **v2.13.1(win)**：同步 macOS `v2.13.1` 更新，新增「可折疊執行紀錄（預設單行收合＋視窗自動緊貼內容高度）」與「選填共用 Google API 憑證（`oauth_client.json`）」。
 - **v2.11.0(win)**：版本名改為 `v2.11.0(win)`，CI Tag 規則同步改為 `v*(win)`。
 - **v2.11.0w**：版本號與 macOS 版同步並加上 `w` 後綴，CI Tag 規則同步改為 `v*w`。
 - **v1.0.0w（原 win-v1.0.0）**：Windows 原生 WPF 版初版發布（自動下載安裝 `rclone.exe`、多帳號管理、自動建立來源資料夾名稱、防休眠、未完成任務續傳、即時進度解析、自動漏檔驗證與 GitHub 更新提示）。

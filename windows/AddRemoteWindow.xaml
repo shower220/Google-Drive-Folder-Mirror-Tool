@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="新增 Google Drive 連線"
-        Width="440"
-        Height="290"
+        Width="460"
+        Height="325"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource AppBgBrush}"
@@ -46,6 +46,12 @@
                       Content="使用唯讀權限（drive.readonly，更安全防誤刪）"
                       FontSize="12.5"
                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock x:Name="SharedCredsHintText"
+                       FontSize="11.5"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="目前使用預設 rclone 共用金鑰（如需自訂，請於主畫面「進階傳輸參數」設定一次即可共用）。" />
         </StackPanel>
 
         <TextBlock x:Name="ErrorTextBlock"

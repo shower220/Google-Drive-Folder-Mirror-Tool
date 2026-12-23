@@ -7,9 +7,15 @@ public partial class AddRemoteWindow : Window
     public string RemoteName { get; private set; } = "gdrive";
     public bool ReadOnlyScope { get; private set; } = true;
 
-    public AddRemoteWindow()
+    public AddRemoteWindow(bool hasSharedOAuthClient = false)
     {
         InitializeComponent();
+        if (hasSharedOAuthClient)
+        {
+            SharedCredsHintText.Text = "✅ 將自動套用你在「進階傳輸參數」儲存的共用 Client ID。";
+            SharedCredsHintText.Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(22, 163, 74));
+        }
         RemoteNameTextBox.Focus();
         RemoteNameTextBox.SelectAll();
     }

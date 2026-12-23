@@ -4,9 +4,9 @@
         Title="Google Drive Folder Mirror Tool"
         Icon="Assets/AppIcon.ico"
         Width="900"
-        Height="820"
         MinWidth="760"
-        MinHeight="680"
+        SizeToContent="Height"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBgBrush}"
         FontFamily="Microsoft JhengHei UI, Segoe UI"
@@ -18,7 +18,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- 頂部標題與版本列 -->
@@ -35,7 +35,7 @@
                         Margin="10,0,0,0"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="VersionBadgeText"
-                               Text="v2.11.0(win)"
+                               Text="v2.13.1(win)"
                                Foreground="#FFFFFF"
                                FontSize="12"
                                FontWeight="SemiBold" />
@@ -275,6 +275,72 @@
                                     <TextBox x:Name="TpsLimitTextBox" Style="{StaticResource ModernTextBox}" Text="8" Height="30" />
                                 </StackPanel>
                             </Grid>
+
+                            <Rectangle Height="1" Fill="#E2E8F0" Margin="0,12,0,10" />
+
+                            <!-- 本機共用 Google API 憑證（選填） -->
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Google API 共用憑證（選填，可避免預設共用金鑰限速）"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button Content="申請教學 ↗"
+                                        HorizontalAlignment="Right"
+                                        Padding="8,2"
+                                        FontSize="11.5"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Click="GoogleApiGuideButton_Click" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="95" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Client ID" FontSize="12" Foreground="#475569" VerticalAlignment="Center" />
+                                <TextBox x:Name="SharedClientIdTextBox"
+                                         Grid.Column="1"
+                                         Style="{StaticResource ModernTextBox}"
+                                         Height="30"
+                                         FontSize="12" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="95" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Client Secret" FontSize="12" Foreground="#475569" VerticalAlignment="Center" />
+                                <PasswordBox x:Name="SharedClientSecretBox"
+                                             Grid.Column="1"
+                                             Height="30"
+                                             Padding="8,4"
+                                             VerticalContentAlignment="Center"
+                                             FontSize="12" />
+                            </Grid>
+
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="清除憑證"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Padding="10,4"
+                                            FontSize="12"
+                                            Margin="0,0,6,0"
+                                            Click="ClearSharedCredsButton_Click" />
+                                    <Button Content="儲存憑證"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Padding="12,4"
+                                            FontSize="12"
+                                            Click="SaveSharedCredsButton_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="SharedCredsStatusText"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="未設定（使用預設 rclone 共用金鑰）" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
                 </Expander>
@@ -365,13 +431,29 @@
             </StackPanel>
         </Border>
 
-        <!-- 卡片 4：即時紀錄 Log -->
+        <!-- 卡片 4：可折疊即時紀錄 Log（預設單行收合） -->
         <Grid Grid.Row="4" Margin="2,0,2,6">
-            <TextBlock Text="執行紀錄"
-                       FontSize="13"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}"
-                       VerticalAlignment="Center" />
+            <Button x:Name="ToggleLogButton"
+                    HorizontalAlignment="Left"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    Padding="2,2"
+                    Click="ToggleLogButton_Click"
+                    ToolTip="展開或收合完整執行紀錄">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="ToggleLogChevronText"
+                               Text="▸"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,0,5,0" />
+                    <TextBlock Text="執行紀錄"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                </StackPanel>
+            </Button>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="OpenLogFileButton"
                         Content="開啟 Log 檔"
@@ -389,20 +471,38 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="5"
-                Background="{StaticResource LogBgBrush}"
-                CornerRadius="10"
-                Padding="10">
-            <TextBox x:Name="LogTextBox"
-                     Background="Transparent"
-                     Foreground="{StaticResource LogTextBrush}"
-                     BorderThickness="0"
-                     FontFamily="Consolas, Cascadia Mono, Courier New"
-                     FontSize="12"
-                     IsReadOnly="True"
-                     TextWrapping="Wrap"
-                     VerticalScrollBarVisibility="Auto"
-                     HorizontalScrollBarVisibility="Disabled" />
-        </Border>
+        <Grid Grid.Row="5">
+            <!-- 收合狀態：單行顯示最新訊息 -->
+            <Border x:Name="CollapsedLogBorder"
+                    Background="{StaticResource LogBgBrush}"
+                    CornerRadius="8"
+                    Padding="12,8">
+                <TextBlock x:Name="CollapsedLogText"
+                           Foreground="{StaticResource LogTextBrush}"
+                           FontFamily="Consolas, Cascadia Mono, Courier New"
+                           FontSize="12"
+                           TextTrimming="CharacterEllipsis"
+                           Text="尚未有執行紀錄" />
+            </Border>
+
+            <!-- 展開狀態：固定高度多行紀錄 -->
+            <Border x:Name="ExpandedLogBorder"
+                    Visibility="Collapsed"
+                    Background="{StaticResource LogBgBrush}"
+                    CornerRadius="10"
+                    Padding="10"
+                    Height="220">
+                <TextBox x:Name="LogTextBox"
+                         Background="Transparent"
+                         Foreground="{StaticResource LogTextBrush}"
+                         BorderThickness="0"
+                         FontFamily="Consolas, Cascadia Mono, Courier New"
+                         FontSize="12"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled" />
+            </Border>
+        </Grid>
     </Grid>
 </Window>
