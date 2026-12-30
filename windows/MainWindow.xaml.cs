@@ -114,7 +114,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SaveSharedCredsButton_Click(object sender, RoutedEventArgs e)
+    private async void SaveSharedCredsButton_Click(object sender, RoutedEventArgs e)
     {
         var cid = SharedClientIdTextBox.Text.Trim();
         var csecret = SharedClientSecretBox.Password.Trim();
@@ -140,11 +140,74 @@ public partial class MainWindow : Window
             UpdateSharedCredsStatusText();
             AppendLog("✅ 已儲存本機共用 Google API 憑證（之後新增連線會自動套用）。");
             SetBanner("共用憑證已儲存", "之後新增 Google Drive 連線時會自動套用這組憑證。", BannerTone.Success);
+            await CheckAndPromptApplyOAuthToSelectedRemoteAsync(cid, csecret);
         }
         catch (Exception ex)
         {
             SetBanner("儲存憑證失敗", ex.Message, BannerTone.Error);
             AppendLog($"❌ 儲存共用憑證失敗：{ex.Message}");
+        }
+    }
+
+    private async Task CheckAndPromptApplyOAuthToSelectedRemoteAsync(string clientId, string clientSecret)
+    {
+        var remote = RemoteComboBox.SelectedItem as string;
+        if (string.IsNullOrWhiteSpace(_rclonePath) || string.IsNullOrWhiteSpace(remote)) return;
+
+        if (_isRunning)
+        {
+            AppendLog($"ℹ️ 目前有任務執行中，已先儲存共用憑證；待任務結束後可再次點擊「儲存」以套用至現有連線「{remote}」。");
+            return;
+        }
+
+        try
+        {
+            var dump = await RcloneService.RunQuickCommandAsync(_rclonePath, ["config", "dump"]);
+            if (dump.ExitCode != 0 || string.IsNullOrWhiteSpace(dump.StdOut)) return;
+
+            using var doc = JsonDocument.Parse(dump.StdOut);
+            if (!doc.RootElement.TryGetProperty(remote, out var cfg)) return;
+
+            var currentCid = cfg.TryGetProperty("client_id", out var cidProp)
+                ? (cidProp.GetString() ?? string.Empty).Trim()
+                : string.Empty;
+            if (string.Equals(currentCid, clientId, StringComparison.Ordinal)) return;
+
+            var answer = System.Windows.MessageBox.Show(
+                this,
+                $"已儲存本機共用 Google API 憑證！\n偵測到目前的連線「{remote}」尚未套用這組 Client ID。\n\n是否要立即更新並開啟瀏覽器重新授權？（無需刪除重建，且記得先確認該 Gmail 已加入 Google Cloud 的 Test users。）",
+                "套用共用憑證至現有連線？",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (answer != MessageBoxResult.Yes) return;
+
+            SetBanner("正在套用憑證並開啟瀏覽器重新授權…", $"請在自動開啟的瀏覽器頁面中完成「{remote}」的 Google 帳號授權。", BannerTone.Info);
+            AppendLog($"▶ 正在將共用 client_id 套用至現有連線「{remote}」，等待瀏覽器重新授權…");
+
+            var res = await RcloneService.RunQuickCommandAsync(_rclonePath, [
+                "config", "update", remote,
+                $"client_id={clientId}",
+                $"client_secret={clientSecret}"
+            ]);
+
+            if (res.ExitCode == 0)
+            {
+                SetBanner("已套用專屬 Client ID", $"連線「{remote}」已更新完成並重新授權。", BannerTone.Success);
+                AppendLog($"✅ 已將共用 client_id 套用至現有連線「{remote}」並完成重新授權。");
+            }
+            else
+            {
+                var msg = string.IsNullOrWhiteSpace(res.StdErr)
+                    ? "請確認 Google Cloud OAuth 同意畫面已將此 Gmail 加入 Test users。"
+                    : res.StdErr.Trim();
+                SetBanner("套用共用憑證失敗", msg, BannerTone.Error);
+                AppendLog($"❌ 套用共用憑證至「{remote}」失敗：{msg}");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"⚠️ 檢查現有連線憑證狀態時發生錯誤：{ex.Message}");
         }
     }
 

@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.14.1
+// 版本: v2.15.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.14.1"
+    static let version = "v2.15.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -112,6 +112,7 @@ final class AppViewModel: ObservableObject {
     @Published var showDeleteRemoteAlert: Bool = false
     @Published var showHistorySheet: Bool = false
     @Published var showResumePendingAlert: Bool = false
+    @Published var showApplyOAuthToRemoteAlert: Bool = false
     @Published var pendingJob: PendingDownloadJob? = nil
     @Published var historyItems: [MirrorHistoryItem] = []
     @Published var newRemoteName: String = "gdrive"
@@ -191,6 +192,73 @@ final class AppViewModel: ObservableObject {
             sharedClientID = cid
             sharedClientSecret = csecret
             appendLog("✅ 已儲存本機共用 Google API 憑證（之後新增連線會自動套用）。")
+            checkAndPromptApplyOAuthToSelectedRemote(clientID: cid)
+        }
+    }
+
+    private func checkAndPromptApplyOAuthToSelectedRemote(clientID: String) {
+        guard let rclone = rclonePath, !selectedRemote.isEmpty else { return }
+        if isRunning {
+            appendLog("ℹ️ 目前有任務執行中，已先儲存共用憑證；待任務結束後可再次點擊「儲存」以套用至現有連線「\(selectedRemote)」。")
+            return
+        }
+        let remote = selectedRemote
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let dump = Self.runQuickCommand(executable: rclone, arguments: ["config", "dump"])
+            guard dump.exitCode == 0,
+                  let data = dump.output.data(using: .utf8),
+                  let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let cfg = all[remote] as? [String: Any] else {
+                return
+            }
+            let currentCID = (cfg["client_id"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if currentCID != clientID {
+                await MainActor.run { [weak self] in
+                    self?.showApplyOAuthToRemoteAlert = true
+                }
+            }
+        }
+    }
+
+    func applySharedOAuthClientToSelectedRemote() {
+        guard let rclone = rclonePath else { return }
+        let remote = selectedRemote
+        let cid = sharedClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let csecret = sharedClientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !remote.isEmpty, !cid.isEmpty, !csecret.isEmpty, !isRunning else { return }
+
+        statusBannerIcon = "person.crop.circle.badge.checkmark"
+        statusBannerColor = .blue
+        statusHeadline = "正在套用憑證並開啟瀏覽器重新授權…"
+        statusDetail = "請在自動開啟的瀏覽器頁面中完成「\(remote)」的 Google 帳號授權。"
+        appendLog("▶ 正在將共用 client_id 套用至現有連線「\(remote)」，等待瀏覽器重新授權...")
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let res = Self.runQuickCommand(
+                executable: rclone,
+                arguments: [
+                    "config", "update", remote,
+                    "client_id=\(cid)",
+                    "client_secret=\(csecret)"
+                ]
+            )
+            await MainActor.run { [weak self] in
+                guard let self = self else { return }
+                if res.exitCode == 0 {
+                    self.statusBannerIcon = "checkmark.circle.fill"
+                    self.statusBannerColor = .green
+                    self.statusHeadline = "已套用專屬 Client ID"
+                    self.statusDetail = "連線「\(remote)」已更新完成並重新授權。"
+                    self.appendLog("✅ 已將共用 client_id 套用至現有連線「\(remote)」並完成重新授權。")
+                } else {
+                    let msg = res.errorOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.statusBannerIcon = "xmark.octagon.fill"
+                    self.statusBannerColor = .red
+                    self.statusHeadline = "套用共用憑證失敗"
+                    self.statusDetail = msg.isEmpty ? "請確認 Google Cloud OAuth 同意畫面已將此 Gmail 加入 Test users。" : msg
+                    self.appendLog("❌ 套用共用憑證至「\(remote)」失敗：\(self.statusDetail)")
+                }
+            }
         }
     }
 
@@ -1480,6 +1548,19 @@ struct ContentView: View {
                 要立即繼續下載未完成的檔案嗎？
                 """)
             }
+        }
+        .alert("套用共用憑證至現有連線？", isPresented: $vm.showApplyOAuthToRemoteAlert) {
+            Button("立即套用並重新授權") {
+                vm.applySharedOAuthClientToSelectedRemote()
+            }
+            Button("稍後再說", role: .cancel) {}
+        } message: {
+            Text("""
+            已儲存本機共用 Google API 憑證！
+            偵測到目前的連線「\(vm.selectedRemote)」尚未套用這組 Client ID。
+
+            是否要立即更新並開啟瀏覽器重新授權？（無需刪除重建，且記得先確認該 Gmail 已加入 Google Cloud 的 Test users。）
+            """)
         }
     }
 
