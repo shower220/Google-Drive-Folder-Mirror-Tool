@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         LoadHistory();
         LoadPendingJob();
         LoadSharedOAuthClient();
+        RefreshHistoryLogsSize();
         UpdateActionButtonsState();
 
         Loaded += async (_, _) =>
@@ -1206,6 +1207,7 @@ public partial class MainWindow : Window
         StartDownloadButton.IsEnabled = !_isRunning && hasRclone && hasRemote && hasFolder && hasLocal;
         StopButton.IsEnabled = _isRunning;
         OpenLogFileButton.IsEnabled = !string.IsNullOrWhiteSpace(_activeLogFilePath) && File.Exists(_activeLogFilePath);
+        ClearHistoryLogsButton.IsEnabled = !_isRunning && _historyLogsFileCount > 0;
     }
 
     private void SetLocalPath(string path)
@@ -1239,6 +1241,9 @@ public partial class MainWindow : Window
         try { _logWriter?.WriteLine(line); } catch { }
     }
 
+    private int _historyLogsFileCount;
+    private string _historyLogsSizeText = "0 B";
+
     private void CloseLogWriter()
     {
         try
@@ -1248,6 +1253,82 @@ public partial class MainWindow : Window
         }
         catch { }
         _logWriter = null;
+        RefreshHistoryLogsSize();
+    }
+
+    private void RefreshHistoryLogsSize()
+    {
+        Task.Run(() =>
+        {
+            long totalBytes = 0;
+            int count = 0;
+            try
+            {
+                if (Directory.Exists(NativeHelpers.LogDirectory))
+                {
+                    foreach (var file in Directory.EnumerateFiles(NativeHelpers.LogDirectory, "*.log"))
+                    {
+                        try
+                        {
+                            totalBytes += new FileInfo(file).Length;
+                            count++;
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+
+            var text = RcloneService.FormatBytes(totalBytes);
+            Dispatcher.Invoke(() =>
+            {
+                _historyLogsFileCount = count;
+                _historyLogsSizeText = text;
+                HistoryLogsSizeText.Text = $"日誌 {text}";
+                HistoryLogsSizeText.ToolTip = $"{NativeHelpers.LogDirectory} 目前共 {count} 個日誌檔，佔用 {text}";
+                ClearHistoryLogsButton.IsEnabled = !_isRunning && count > 0;
+            });
+        });
+    }
+
+    private void ClearHistoryLogsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isRunning || _historyLogsFileCount == 0) return;
+
+        var confirm = System.Windows.MessageBox.Show(
+            this,
+            $"將永久刪除 {NativeHelpers.LogDirectory} 中的 {_historyLogsFileCount} 個 .log 檔案（目前約佔 {_historyLogsSizeText}）。\n此動作不會影響任何已下載檔案或歷史紀錄，確定要清除嗎？",
+            "確定要清除所有歷史日誌嗎？",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (confirm != MessageBoxResult.Yes) return;
+
+        int removedCount = 0;
+        long removedBytes = 0;
+        try
+        {
+            if (Directory.Exists(NativeHelpers.LogDirectory))
+            {
+                foreach (var file in Directory.EnumerateFiles(NativeHelpers.LogDirectory, "*.log").ToList())
+                {
+                    try
+                    {
+                        var len = new FileInfo(file).Length;
+                        File.Delete(file);
+                        removedCount++;
+                        removedBytes += len;
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+
+        _activeLogFilePath = null;
+        OpenLogFileButton.IsEnabled = false;
+        AppendLog($"🧹 已清除 {removedCount} 個歷史日誌檔（釋放 {RcloneService.FormatBytes(removedBytes)}）。");
+        RefreshHistoryLogsSize();
     }
 
     private void AppendLog(string message)

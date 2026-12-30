@@ -4,12 +4,12 @@ import SwiftUI
 
 // ============================================================
 // Google Drive Folder Mirror Tool (SwiftUI 原生 macOS 應用程式)
-// 版本: v2.15.0
+// 版本: v2.16.0
 // ============================================================
 
 enum AppInfo {
     static let name = "Google Drive Folder Mirror Tool"
-    static let version = "v2.15.0"
+    static let version = "v2.16.0"
     static let repoURL = URL(string: "https://github.com/shower220/Google-Drive-Folder-Mirror-Tool")!
     static let tagsAPIURL = URL(string: "https://api.github.com/repos/shower220/Google-Drive-Folder-Mirror-Tool/tags?per_page=20")!
 }
@@ -113,6 +113,9 @@ final class AppViewModel: ObservableObject {
     @Published var showHistorySheet: Bool = false
     @Published var showResumePendingAlert: Bool = false
     @Published var showApplyOAuthToRemoteAlert: Bool = false
+    @Published var historyLogsSizeText: String = "0 B"
+    @Published var historyLogsFileCount: Int = 0
+    @Published var showClearHistoryLogsAlert: Bool = false
     @Published var pendingJob: PendingDownloadJob? = nil
     @Published var historyItems: [MirrorHistoryItem] = []
     @Published var newRemoteName: String = "gdrive"
@@ -137,6 +140,7 @@ final class AppViewModel: ObservableObject {
         loadHistory()
         loadPendingJob()
         loadSharedOAuthClient()
+        refreshHistoryLogsSize()
         refreshEnvironment()
         checkForUpdates()
     }
@@ -1140,6 +1144,7 @@ final class AppViewModel: ObservableObject {
             try? handle.close()
             logFileHandle = nil
         }
+        refreshHistoryLogsSize()
     }
 
     private func runStreamingProcess(
@@ -1301,9 +1306,66 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func makeLogFileURL(folderID: String, prefix: String) -> URL {
-        let dir = FileManager.default.homeDirectoryForCurrentUser
+    private var logsDirectoryURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Desktop/rclone_logs", isDirectory: true)
+    }
+
+    func refreshHistoryLogsSize() {
+        let dir = logsDirectoryURL
+        Task.detached(priority: .utility) { [weak self] in
+            let fm = FileManager.default
+            var totalBytes: Int64 = 0
+            var count = 0
+            if let urls = try? fm.contentsOfDirectory(
+                at: dir,
+                includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+                options: [.skipsHiddenFiles]
+            ) {
+                for url in urls {
+                    guard url.pathExtension.lowercased() == "log",
+                          let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+                          values.isRegularFile == true else { continue }
+                    totalBytes += Int64(values.fileSize ?? 0)
+                    count += 1
+                }
+            }
+            let text = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+            await MainActor.run { [weak self] in
+                guard let self = self else { return }
+                self.historyLogsSizeText = text
+                self.historyLogsFileCount = count
+            }
+        }
+    }
+
+    func clearHistoryLogs() {
+        guard !isRunning else { return }
+        let dir = logsDirectoryURL
+        let fm = FileManager.default
+        var removedCount = 0
+        var removedBytes: Int64 = 0
+        if let urls = try? fm.contentsOfDirectory(
+            at: dir,
+            includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) {
+            for url in urls where url.pathExtension.lowercased() == "log" {
+                let sz = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                if (try? fm.removeItem(at: url)) != nil {
+                    removedCount += 1
+                    removedBytes += Int64(sz)
+                }
+            }
+        }
+        activeLogFileURL = nil
+        let freed = ByteCountFormatter.string(fromByteCount: removedBytes, countStyle: .file)
+        appendLog("🧹 已清除 \(removedCount) 個歷史日誌檔（釋放 \(freed)）。")
+        refreshHistoryLogsSize()
+    }
+
+    private func makeLogFileURL(folderID: String, prefix: String) -> URL {
+        let dir = logsDirectoryURL
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let df = DateFormatter()
         df.dateFormat = "yyyyMMdd_HHmmss"
@@ -1561,6 +1623,14 @@ struct ContentView: View {
 
             是否要立即更新並開啟瀏覽器重新授權？（無需刪除重建，且記得先確認該 Gmail 已加入 Google Cloud 的 Test users。）
             """)
+        }
+        .alert("確定要清除所有歷史日誌嗎？", isPresented: $vm.showClearHistoryLogsAlert) {
+            Button("取消", role: .cancel) {}
+            Button("清除歷史日誌", role: .destructive) {
+                vm.clearHistoryLogs()
+            }
+        } message: {
+            Text("將永久刪除 ~/Desktop/rclone_logs/ 中的 \(vm.historyLogsFileCount) 個 .log 檔案（目前約佔 \(vm.historyLogsSizeText)）。此動作不會影響任何已下載檔案或歷史紀錄。")
         }
     }
 
@@ -2047,6 +2117,17 @@ struct ContentView: View {
                     .font(.system(size: 13))
                     .controlSize(.regular)
                 }
+                Text("日誌 \(vm.historyLogsSizeText)")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .help("~/Desktop/rclone_logs/ 目前共 \(vm.historyLogsFileCount) 個日誌檔，佔用 \(vm.historyLogsSizeText)")
+                Button("清除歷史日誌") {
+                    vm.showClearHistoryLogsAlert = true
+                }
+                .font(.system(size: 13))
+                .controlSize(.regular)
+                .disabled(vm.isRunning || vm.historyLogsFileCount == 0)
                 Button("清空畫面") {
                     vm.clearLogs()
                 }
